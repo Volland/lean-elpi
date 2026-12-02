@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+What Metastrudel's query codec needs from the host API (OpenSpec change `add-host-api`, requirements "Parse-only clause AST" and "Printed clause AST").
+
+### Added
+- `Host.parseAst units : Except Error (Ast.Program × List Ast.Unsupported)`: the public clause AST of source units without compiling or type-checking them, plus every construct the AST does not represent, each with its kind and position (`Ast.Unsupported`, kinds listed in `Ast.Unsupported.kinds`: `kind-decl`, `type-decl`, `pred-decl`, `typeabbrev`, `accumulate`, `namespace`, `constraint-block`, `chr-rule`, `macro`, `clause-name`, `clause-attribute`, `non-predicate-head`, `spill`, `hypothetical-pi`, `lean-quote`). Nothing is dropped silently; `accumulate` is not resolved; builtins are the engine's native predicates.
+- `Host.parseGoalAst text : Except Error (Ast.Goal × List Ast.Unsupported)` for a goal text (a leading `?-` and a trailing `.` are allowed).
+- `Ast.Term.print`, `Ast.Goal.print`, `Ast.Clause.print`, `Ast.Program.print`: ELPI source for the AST, parenthesised by the parser's operator table, one spelling per value; what `parseAst` reads with nothing unsupported prints back to text that it reads to the same AST. `Goal.toTerm`, `Clause.sameSource`, and `BEq` on `Ast.Term`, `Ast.Goal` and `Ast.Hyp` (floats compared by bits).
+- `tests/Host/ParsePrint.lean`: a round-trip corpus, 400 generated goals and 200 generated clauses, and one test per unsupported kind.
+
 ## 0.4.2 — 2026-10-31
 
 What Marien's tracer bullet needed from the host API (OpenSpec change `add-host-api`, requirements "Host libraries for accumulate" and "Goals parsed from text").

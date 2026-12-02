@@ -1,6 +1,7 @@
 import Elpi.Runtime.Api
 import Elpi.Host.Types
 import Elpi.Host.Ast
+import Elpi.Host.Print
 
 /-!
 # Host API
@@ -136,6 +137,74 @@ def ast (units : List (String × String)) (libs : List (String × String) := [])
           prog := { prog with clauses := prog.clauses.push c }
     | _ => pure ()
   return prog
+
+/-! ### Parsing without compiling -/
+
+/-- The predicates the parse-only view classifies as builtins: the engine's native predicates,
+except those the prelude or `defined` define by clauses. -/
+private def parseBuiltins (defined : Std.HashSet String) : Std.HashSet String :=
+  let base := match baseProgram with
+    | .ok p => p.definedNames
+    | .error _ => {}
+  (Builtins.core Id).foldl (init := {}) fun s b =>
+    let n := b.sig.name
+    if base.contains n || defined.contains n then s else s.insert n
+
+/-- The public clause AST of the units, parsed but neither compiled nor type-checked, with every
+construct the view does not represent (`Ast.Unsupported.kinds`), in source order per unit.
+`accumulate` is not resolved; clauses inside a `namespace` are in the view with qualified names.
+Builtin calls are told apart by the engine's native predicates (not by builtins a Lean host
+registers), as `ast` would without them. `kinds`, `types`, `preds` and `accumulates` stay empty:
+those declarations are reported as unsupported. For a program whose unsupported list is empty,
+`parseAst [(u, p.print)]` gives the same view back. Syntax errors are located as in `loadUnits`. -/
+-- @tg: implements:: [[openspec:elpi-host-api#Parse-only clause AST]]
+def parseAst (units : List (String × String)) :
+    Except Error (Ast.Program × List Ast.Unsupported) := do
+  let mut parsed : Array (List Decl × List Ast.Unsupported) := #[]
+  for (name, src) in units do
+    let located (e : ParseError) : Error := .located [Diagnostic.ofPos e.pos e.msg]
+    let ds ← (Parser.parseProgram name src).mapError located
+    let toks ← (Parser.lex name src).mapError located
+    let us := (Ast.tokensUnsupported toks ++ Ast.declsUnsupported ds).mergeSort
+      fun a b => a.pos.line < b.pos.line || (a.pos.line == b.pos.line && a.pos.col ≤ b.pos.col)
+    parsed := parsed.push (ds, us)
+  let flat := parsed.toList.flatMap fun (ds, _) => flattenNs [] ds
+  let defined := flat.foldl (init := ({} : Std.HashSet String)) fun s d =>
+    match d with
+    | .clause attrs t pos =>
+      match Ast.clauseOf {} attrs t pos with
+      | some c => s.insert c.pred
+      | none => s
+    | _ => s
+  let builtins := parseBuiltins defined
+  let clauses := flat.filterMap fun d =>
+    match d with
+    | .clause attrs t pos => Ast.clauseOf builtins attrs (elimSpilling t) pos
+    | _ => none
+  return ({ clauses := clauses.toArray }, parsed.toList.flatMap (·.2))
+
+/-- The goal of a query text as the public AST, parsed but not type-checked, with what the view
+does not represent (spills, `pi` over hypothetical clauses, Lean quotations). A leading `?-` and
+a trailing `.` are allowed. Builtins are the engine's native predicates. Syntax errors are
+located in unit `<goal>`. `parseGoalAst g.print` gives `g` back. -/
+-- @tg: implements:: [[openspec:elpi-host-api#Parse-only clause AST]]
+def parseGoalAst (text : String) : Except Error (Ast.Goal × List Ast.Unsupported) := do
+  let cs := text.toList
+  let blank := cs.takeWhile Char.isWhitespace
+  let text := match cs.drop blank.length with
+    | '?' :: '-' :: rest => String.ofList (blank ++ ' ' :: ' ' :: rest)
+    | _ => text
+  let located (e : ParseError) : Error := .located [Diagnostic.ofPos e.pos e.msg]
+  let t ← (Parser.parseQuery "<goal>" text).mapError located
+  let toks ← (Parser.lex "<goal>" text).mapError located
+  let us := (toks.toList.filterMap fun k => match k.tok with
+      | .quote _ => some ({ kind := "lean-quote", pos := k.pos } : Ast.Unsupported)
+      | _ => none) ++
+    (Ast.spillsOf t).map ({ kind := "spill", pos := · }) ++
+    (Ast.hypPisOfGoal t).map ({ kind := "hypothetical-pi", pos := · })
+  let us := us.mergeSort
+    fun a b => a.pos.line < b.pos.line || (a.pos.line == b.pos.line && a.pos.col ≤ b.pos.col)
+  return (Ast.goalOf (parseBuiltins {}) (elimGoal t 0).1, us)
 
 /-! ### Goals built from terms -/
 

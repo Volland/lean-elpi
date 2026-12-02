@@ -17,6 +17,8 @@
 - [x] 2.8 `ast`
 - [x] 2.9 Host libraries for `accumulate` (`loadUnits`/`ast` with `libs`, `ast` with `view`, `accumulates`)
 - [x] 2.10 `parseGoal` for goals written as text; `reservedNames`
+- [x] 2.11 `parseAst` and `parseGoalAst`: the clause AST without compiling, with `Ast.Unsupported`
+- [x] 2.12 `Ast.Term.print`, `Goal.print`, `Clause.print`, `Program.print`
 
 ## 3. Proofs
 
@@ -30,3 +32,4 @@
 - [x] 4.2 Component, change and decision sections in `tg.md/`; changelog entry
 - [x] 4.3 Release 0.4.0 (coordinate with `add-host-callbacks`, which also targets 0.4.0; published as 0.4.1)
 - [x] 4.4 Release 0.4.2 with 2.9 and 2.10
+- [x] 4.5 `tests/Host/ParsePrint.lean` for 2.11 and 2.12 (corpus and generated round trips, one test per unsupported kind)
