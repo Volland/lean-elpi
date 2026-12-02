@@ -9,6 +9,7 @@ What Metastrudel's query codec needs from the host API (OpenSpec change `add-hos
 - `Host.parseGoalAst text : Except Error (Ast.Goal × List Ast.Unsupported)` for a goal text (a leading `?-` and a trailing `.` are allowed).
 - `Ast.Term.print`, `Ast.Goal.print`, `Ast.Clause.print`, `Ast.Program.print`: ELPI source for the AST, parenthesised by the parser's operator table, one spelling per value; what `parseAst` reads with nothing unsupported prints back to text that it reads to the same AST. `Goal.toTerm`, `Clause.sameSource`, and `BEq` on `Ast.Term`, `Ast.Goal` and `Ast.Hyp` (floats compared by bits).
 - `tests/Host/ParsePrint.lean`: a round-trip corpus, 400 generated goals and 200 generated clauses, and one test per unsupported kind.
+- Parser operators for Metastrudel's query DSL: infix `!=` (non-associative, with `=`), infix `M |- G` (right-associative, with `=>`), and prefix `\+ G` (its operand binds tighter than `,`, `;` and `=>`; the AST reads it as `not`). `|-` is one token only when no digit follows, so `[H | -1]` keeps its list tail. The engine defines none of them as predicates.
 
 ## 0.4.2 — 2026-10-31
 
