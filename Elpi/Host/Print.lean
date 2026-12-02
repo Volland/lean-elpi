@@ -122,6 +122,7 @@ partial def Term.fmt (t : Term) (min : Nat) (follow : Option Nat) : String :=
   | _, .lam x b =>
     if follow.isNone then x ++ "\\ " ++ Term.fmt b 0 none else paren (Term.fmt t 0 none)
   | _, .app (.const "::") [_, _] => Term.atom t
+  | _, .app (.const "\\+") [a] => paren ("\\+ " ++ Term.atom a)
   | _, .app (.const q) [.lam ..] =>
     -- `pi x\ G` reads best whole: parenthesised as a λ is when something follows
     if (q == "pi" || q == "sigma") && follow.isSome then paren (Term.fmt t 0 none)

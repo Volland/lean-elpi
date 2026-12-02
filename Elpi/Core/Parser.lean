@@ -233,6 +233,9 @@ partial def lex (file : String) (src : String) : Except ParseError (Array Token)
       else if c == '}' then tok := .rc
       else if c == ',' then tok := .comma
       else if c == ';' then tok := .semi
+      else if c == '|' && i + 1 < n && cs[i+1]! == '-' && !(i + 2 < n && cs[i+2]!.isDigit) then
+        -- `M |- G`; `[H|-1]` keeps its bar and negative literal
+        tok := .sym "|-"; len := 2
       else if c == '|' then tok := .bar
       else if c == '.' then tok := .dot
       else if isSymChar c then
@@ -253,6 +256,7 @@ partial def lex (file : String) (src : String) : Except ParseError (Array Token)
           tok := .sym (String.ofList (cs.extract i j).toList)
           len := j - i
       else if c == '!' then tok := .sym "!"
+      else if c == '\\' && i + 1 < n && cs[i+1]! == '+' then tok := .sym "\\+"; len := 2
       else if c == '\\' then tok := .sym "\\"
       else
         throw { pos, msg := s!"unexpected character '{c}'" }
@@ -279,7 +283,8 @@ def infixInfo (s : String) : Option (Nat × Nat × Nat) :=
   | "," | "&" => r 110
   | "->" => r 120
   | "=>" => r 129
-  | "=" | "==" | "<" | ">" | "=<" | ">=" | "is" | "<=" | "<-" | "r<" | "r>" | "r=<" | "r>="
+  | "|-" => r 129
+  | "=" | "==" | "!=" | "<" | ">" | "=<" | ">=" | "is" | "<=" | "<-" | "r<" | "r>" | "r=<" | "r>="
   | "i<" | "i>" | "i=<" | "i>=" | "s<" | "s>" | "s=<" | "s>=" | "=!=" | "~=" => n 130
   | "::" => r 140
   | "+" | "-" | "^" | "r+" | "r-" | "i+" | "i-" => l 150
@@ -375,6 +380,11 @@ partial def parseAtom : PM STm := do
   | .float f => advance; return .float f t.pos
   | .str s => advance; return .str s t.pos
   | .sym "!" => advance; return .const "!" t.pos
+  | .sym "\\+" =>
+    -- `\+ G`: negation as failure, binding tighter than `,`, `;` and `=>`
+    advance
+    let g ← parseExpr 130
+    return .app (.const "\\+" t.pos) [g] t.pos
   | .quote q => advance; return .quote q t.pos
   | .bind x =>
     advance

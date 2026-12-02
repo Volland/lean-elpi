@@ -60,8 +60,27 @@ def corpus : List String := [
   "p X :- print X, X = \"done\".",
   "(type) a.", "(kind) a :- (pred) b.",
   "p a :- q a :- r.",
-  "f (pi x\\ g x).", "p (g X\\ h X) c."
+  "f (pi x\\ g x).", "p (g X\\ h X) c.",
+  "p M X :- M |- q X.", "p M :- M |- (q, r), s.", "p M N :- M |- N |- q.",
+  "p N :- N != 1, N != \"\".", "p X :- X = (!=), X = (|-).",
+  "p X :- \\+ q X.", "p X :- \\+ (q X, r X), s.", "p X :- \\+ X = 1.", "p M :- M |- \\+ q.",
+  "p [H | -1]."
 ]
+
+-- `\+ G` binds tighter than `,`; `M |- G` tighter than `,` and to the right.
+-- @tg: verifies:: [[openspec:elpi-host-api#Parse-only clause AST]]
+#eval show IO Unit from do
+  let body (src : String) : IO Elpi.Host.Ast.Goal := match Host.parseAst [("u", src)] with
+    | .ok (p, []) => match p.clauses.toList with
+      | [c] => pure c.body
+      | _ => fail "one clause expected"
+    | _ => fail s!"{src} does not parse"
+  let b ← body "p :- \\+ q, r."
+  unless b == .conj [.not (.call "q" []), .call "r" []] do fail s!"\\+ precedence: {repr b}"
+  let b ← body "p M :- M |- q, r."
+  unless b == .conj [.call "|-" [.var "M", .const "q"], .call "r" []] do fail s!"|- precedence: {repr b}"
+  let b ← body "p N :- N != 1."
+  unless b == .call "!=" [.var "N", .int 1] do fail s!"!=: {repr b}"
 
 -- @tg: verifies:: [[openspec:elpi-host-api#Printed clause AST#Printed clauses parse back]]
 #eval show IO Unit from do
