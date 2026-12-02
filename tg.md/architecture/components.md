@@ -176,9 +176,11 @@ The library for ordinary Lean programs: pure lazy `Elpi.solve`, `solveIO`, `solv
 
 ## Host API
 
-The stable surface for programs that embed LeanElpi as a library, behind one module. Source: `Elpi/Host.lean`, `Elpi/Host/Types.lean`, `Elpi/Host/Ast.lean`.
+The stable surface for programs that embed LeanElpi as a library, behind one module. Source: `Elpi/Host.lean`, `Elpi/Host/Types.lean`, `Elpi/Host/Ast.lean`, `Elpi/Host/Print.lean`.
 
 It offers predicate signatures, multi-unit loading with located errors and host libraries for `accumulate`, goals built from terms or parsed from text, resumable fuel slices with structured result terms, bulk facts as terms, a public clause AST and the names a host must not generate.
+
+The clause AST is also available parse-only (`parseAst`, `parseGoalAst`), which reports every construct it does not represent with its position instead of dropping it, and prints back to ELPI source (`Ast.*.print`) that parses to the same AST.
 
 - module:: Elpi.Host
 - depends_on:: [[components#Runtime API]]

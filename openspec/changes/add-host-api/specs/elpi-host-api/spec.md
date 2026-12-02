@@ -114,3 +114,21 @@ LeanElpi SHALL let a host pass named library sources along with the units, such 
 #### Scenario: Accumulated names without loading
 - **WHEN** the accumulated names of a unit with `accumulate a.` and `accumulate b.` are listed
 - **THEN** the result is `a`, `b`, and neither library is needed
+
+### Requirement: Parse-only clause AST
+LeanElpi SHALL give the public clause AST of source units, and of a goal text, without compiling or type-checking them, together with every construct of the source that the AST does not represent, each with its kind and its unit, line and column: declarations (`kind`, `type`, `pred` with modes, `typeabbrev`), `accumulate`, `namespace` blocks, constraint blocks and their CHR rules, macro definitions, clause names and attributes, clauses that define no predicate, spilling, `pi` over hypothetical clauses and Lean quotations. No construct SHALL be left out silently. Syntax errors SHALL be located as when loading.
+
+#### Scenario: Unsupported constructs are reported
+- **WHEN** a unit has `kind person type.` on its second line
+- **THEN** the parse-only AST reports a `kind-decl` at that unit, line 2, column 0, and leaves the declaration out of the program
+
+#### Scenario: Parse-only view agrees with the compiled one
+- **WHEN** a program that compiles is read by both
+- **THEN** its clauses are the same in the parse-only and the compiled AST
+
+### Requirement: Printed clause AST
+LeanElpi SHALL print terms, goals, clauses and programs of the public clause AST as ELPI source, parenthesised by the parser's operator table, with one spelling per value. A program or goal the parse-only AST gives with nothing unsupported SHALL print to text that the parse-only AST reads back to the same value, with nothing unsupported.
+
+#### Scenario: Printed clauses parse back
+- **WHEN** clauses with lists, strings with escapes, floats, every operator, `pi`, `sigma`, `=>` and cut are printed and parsed again
+- **THEN** each clause is the same as before, and printing again gives the same text

@@ -54,6 +54,53 @@ inductive Hyp where
   deriving Repr, Inhabited
 end
 
+/-! ### Structural equality
+
+Floats compare by their IEEE-754 bits, so `==` is reflexive (also on NaN) and tells `0.0` and
+`-0.0` apart: two views are equal exactly when they print the same. -/
+
+mutual
+def Term.beq : Term → Term → Bool
+  | .const a, .const b | .var a, .var b | .str a, .str b => a == b
+  | .int a, .int b => a == b
+  | .float a, .float b => a.toBits == b.toBits
+  | .app f as, .app g bs => Term.beq f g && Term.beqList as bs
+  | .lam x a, .lam y b => x == y && Term.beq a b
+  | _, _ => false
+def Term.beqList : List Term → List Term → Bool
+  | [], [] => true
+  | a :: as, b :: bs => Term.beq a b && Term.beqList as bs
+  | _, _ => false
+end
+
+instance : BEq Term := ⟨Term.beq⟩
+
+mutual
+def Goal.beq : Goal → Goal → Bool
+  | .true, .true | .fail, .fail | .cut, .cut => true
+  | .conj as, .conj bs => Goal.beqList as bs
+  | .disj a b, .disj c d => Goal.beq a c && Goal.beq b d
+  | .not a, .not b => Goal.beq a b
+  | .pi x a, .pi y b | .sigma x a, .sigma y b => x == y && Goal.beq a b
+  | .impl hs a, .impl ks b => Hyp.beqList hs ks && Goal.beq a b
+  | .call p as, .call q bs | .builtin p as, .builtin q bs => p == q && Term.beqList as bs
+  | .other a, .other b => Term.beq a b
+  | _, _ => false
+def Goal.beqList : List Goal → List Goal → Bool
+  | [], [] => true
+  | a :: as, b :: bs => Goal.beq a b && Goal.beqList as bs
+  | _, _ => false
+def Hyp.beq : Hyp → Hyp → Bool
+  | .mk h a, .mk k b => Term.beq h k && Goal.beq a b
+def Hyp.beqList : List Hyp → List Hyp → Bool
+  | [], [] => true
+  | a :: as, b :: bs => Hyp.beq a b && Hyp.beqList as bs
+  | _, _ => false
+end
+
+instance : BEq Goal := ⟨Goal.beq⟩
+instance : BEq Hyp := ⟨Hyp.beq⟩
+
 /-- The predicate a clause head defines, if its head is a constant. -/
 def headPred? : Term → Option String
   | .const n => some n
@@ -87,6 +134,32 @@ structure Program where
   /-- The clauses of the units themselves (not of accumulated libraries), in order. -/
   clauses : Array Clause := #[]
   deriving Inhabited
+
+/-- Two clauses agree on everything but their position. -/
+def Clause.sameSource (a b : Clause) : Bool :=
+  a.pred == b.pred && a.head == b.head && a.body == b.body && a.name? == b.name?
+
+/-- A construct of the source that the view does not represent, with where it starts.
+`kind` is one of the names listed at `Unsupported.kinds`. -/
+structure Unsupported where
+  kind : String
+  pos : Pos
+  deriving Repr, Inhabited, BEq
+
+/-- Every `Unsupported.kind` that `Host.parseAst` and `Host.parseGoalAst` report:
+- `kind-decl`, `type-decl`, `pred-decl` (with its modes), `typeabbrev`: declarations;
+- `accumulate`, `namespace` (the block; its clauses are in the view, qualified),
+  `constraint-block` and each `chr-rule` in it, `macro` (a definition; its uses are expanded);
+- `clause-name` (`:name`; the name is also kept in `Clause.name?`) and `clause-attribute`
+  (`:before`, `:after`, `:index` or any other attribute, on a clause or a declaration);
+- `non-predicate-head`: a clause whose head is not a constant or an application of one;
+- `spill`: `{G}` (the view shows the clause after spilling is eliminated);
+- `hypothetical-pi`: `pi x\` over a hypothetical clause (the view drops the binder);
+- `lean-quote`: a Lean quotation `{{ … }}` (the view shows it as a constant). -/
+def Unsupported.kinds : List String :=
+  ["kind-decl", "type-decl", "pred-decl", "typeabbrev", "accumulate", "namespace",
+   "constraint-block", "chr-rule", "macro", "clause-name", "clause-attribute",
+   "non-predicate-head", "spill", "hypothetical-pi", "lean-quote"]
 
 /-! ### Building the view -/
 
@@ -154,5 +227,109 @@ partial def accumulatesOf : List Decl → List String
   | .accumulate f _ :: ds => f :: accumulatesOf ds
   | .ns _ inner _ :: ds => accumulatesOf inner ++ accumulatesOf ds
   | _ :: ds => accumulatesOf ds
+
+/-! ### What the view leaves out -/
+
+/-- The positions of the spills `{G}` of a term. -/
+partial def spillsOf : STm → List Pos
+  | .spill g p => p :: spillsOf g
+  | .app f as _ => spillsOf f ++ as.flatMap spillsOf
+  | .lam _ b _ => spillsOf b
+  | _ => []
+
+mutual
+/-- The `pi` binders over hypothetical clauses in a goal, following `goalOf`. -/
+partial def hypPisOfGoal : STm → List Pos
+  | .app (.const "," _) gs _ => gs.flatMap hypPisOfGoal
+  | .app (.const ";" _) [a, b] _ => hypPisOfGoal a ++ hypPisOfGoal b
+  | .app (.const "not" _) [g] _ | .app (.const "\\+" _) [g] _ => hypPisOfGoal g
+  | .app (.const "pi" _) [.lam _ b _] _ | .app (.const "sigma" _) [.lam _ b _] _ =>
+    hypPisOfGoal b
+  | .app (.const "=>" _) [h, b] _ | .app (.const "<=" _) [b, h] _ =>
+    hypPisOfHyps h ++ hypPisOfGoal b
+  | .spill g _ => hypPisOfGoal g
+  | _ => []
+
+/-- The same on the left of an implication, following `hypsOf`. -/
+partial def hypPisOfHyps : STm → List Pos
+  | .app (.const "," _) hs _ => hs.flatMap hypPisOfHyps
+  | .app (.const "::" _) [h, rest] _ => hypPisOfHyps h ++ hypPisOfHyps rest
+  | .app (.const ":-" _) [_, b] _ => hypPisOfGoal b
+  | .app (.const "pi" _) [.lam _ b _] p => p :: hypPisOfHyps b
+  | _ => []
+end
+
+/-- What the view of a clause term leaves out: its spills, the `pi` binders of its
+hypothetical clauses and, if it defines no predicate, its head. -/
+def clauseUnsupported (t : STm) : List Unsupported :=
+  let (h, b) := match t with
+    | .app (.const ":-" _) [h, b] _ => (h, some b)
+    | t => (t, none)
+  let head := if (headPred? (termOf h)).isNone then [{ kind := "non-predicate-head", pos := h.pos }]
+    else []
+  head ++ (spillsOf t).map ({ kind := "spill", pos := · }) ++
+    ((b.map hypPisOfGoal).getD []).map ({ kind := "hypothetical-pi", pos := · })
+
+/-- What the view leaves out of parsed declarations, in order, inside namespaces too. -/
+partial def declsUnsupported : List Decl → List Unsupported
+  | [] => []
+  | d :: ds =>
+    let here : List Unsupported := match d with
+      | .kind _ _ p => [{ kind := "kind-decl", pos := p }]
+      | .type _ _ p => [{ kind := "type-decl", pos := p }]
+      | .pred _ _ p _ => [{ kind := "pred-decl", pos := p }]
+      | .typeabbrev _ _ _ p => [{ kind := "typeabbrev", pos := p }]
+      | .accumulate _ p => [{ kind := "accumulate", pos := p }]
+      | .ns _ inner p => { kind := "namespace", pos := p } :: declsUnsupported inner
+      | .constraint _ rules p =>
+        { kind := "constraint-block", pos := p } :: rules.map ({ kind := "chr-rule", pos := ·.pos })
+      | .clause _ t _ => clauseUnsupported t
+    here ++ declsUnsupported ds
+
+open Parser in
+/-- What the view leaves out that only the tokens show: macro definitions, attributes (at the
+start of a declaration) and Lean quotations. -/
+def tokensUnsupported (toks : Array Token) : List Unsupported := Id.run do
+  let mut out : Array Unsupported := #[]
+  let mut i := 0
+  while i < toks.size do
+    let t := toks[i]!
+    let atStart := i == 0 || match toks[i - 1]!.tok with
+      | .dot | .lc | .rc => true
+      | _ => false
+    match t.tok with
+    | .quote _ => out := out.push { kind := "lean-quote", pos := t.pos }; i := i + 1
+    | .ident "macro" =>
+      if atStart && (toks[i + 1]?.map (·.tok)) == some (.sym "@") then
+        out := out.push { kind := "macro", pos := t.pos }
+      i := i + 1
+    | .sym ":" =>
+      if atStart then
+        -- the attributes of one declaration, skipped as `parseDecl` does
+        let mut j := i
+        let mut more := true
+        while more do
+          match (toks[j]?.map (·.tok) : Option Tok), (toks[j + 1]?.map (·.tok) : Option Tok) with
+          | some (.sym ":"), some (.ident a) =>
+            out := out.push { kind := if a == "name" then "clause-name" else "clause-attribute",
+                              pos := toks[j]!.pos }
+            j := j + 2
+            if a == "name" || a == "before" || a == "after" then j := j + 1
+            else if a == "index" && (toks[j]?.map (·.tok)) == some .lp then
+              let mut depth := 0
+              let mut go := true
+              while go && j < toks.size do
+                match toks[j]!.tok with
+                | .lp => depth := depth + 1
+                | .rp => depth := depth - 1
+                | .eof => go := false
+                | _ => pure ()
+                j := j + 1
+                if depth == 0 then go := false
+          | _, _ => more := false
+        i := max j (i + 1)
+      else i := i + 1
+    | _ => i := i + 1
+  return out.toList
 
 end Elpi.Host.Ast
