@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.3 — 2026-12-04
+
 What Metastrudel's query codec needs from the host API (OpenSpec change `add-host-api`, requirements "Parse-only clause AST" and "Printed clause AST").
 
 ### Added
