@@ -152,3 +152,15 @@ LeanElpi SHALL let a host declare a predicate on a compiled program (`Host.decla
 #### Scenario: Declaring over an existing predicate
 - **WHEN** a program that defines `r` by clauses declares a host predicate `r`
 - **THEN** the declaration is refused
+
+### Requirement: LF solves with host judgments
+LeanElpi SHALL load an LF signature through `Elpi.Host.LF` (`Host.lfLoad`), let the host declare judgment families with no constants of their own as host judgments, answered by a function (`Host.LFHostFn`), and solve an LF goal for its first answer (`Host.lfSolveIO`) with the signature's search strategy and a fuel budget. The answer SHALL carry the proof term, the goal's bindings, the fuel used and the host atoms the proof used (its leaves): the proof of a host atom is `lf.leaf fam [args]`, and the leaves are the `lf.leaf` subterms of the proof term, in the order they occur, each once. A host error SHALL end the solve with an error that names the judgment.
+
+#### Scenario: Proof with its leaves
+- **GIVEN** a signature declaring `reach` over the host judgment `link`, and a host function answering `link a b` and `link b c`
+- **WHEN** `reach a c` is solved
+- **THEN** the answer has a proof term and the two `link` atoms as leaves
+
+#### Scenario: A host judgment with constants is refused
+- **WHEN** a family that has constants of its own is declared a host judgment
+- **THEN** loading fails with an error naming the family

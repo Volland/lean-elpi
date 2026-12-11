@@ -35,3 +35,5 @@
 - [x] 4.5 `tests/Host/ParsePrint.lean` for 2.11 and 2.12 (corpus and generated round trips, one test per unsupported kind)
 - [x] 2.13 `Host.declareHost`, `Host.HostFn`, `Host.runSliceIO` and `Host.solveSlicedIO`: host predicates answered by a Lean function in resumable slices (Metastrudel ADR 0052), with `Query` carrying its `ioEnv` and `hostPreds`
 - [x] 4.6 `tests/Host/HostPreds.lean`, one test per scenario of "Host predicates in sliced runs"
+- [x] 2.14 `Elpi.Host.LF`: `Host.lfLoad`, `Host.LFHostFn`, `Host.lfSolveIO` and `Host.LFResult` (proof term, leaves, bindings, fuel used)
+- [x] 4.7 `tests/Host/LF.lean`, one test per scenario of "LF solves with host judgments"
