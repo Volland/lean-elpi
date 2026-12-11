@@ -343,6 +343,13 @@ private def sliceOf (env : Env Id) (syms : Symbols) (names : Array (String × UV
   | .outOfFuel => .error .outOfFuel
   | .error e => .error e
 
+/-- The fuel a slice used, out of the `f` steps it was granted from the `total` the query had
+(an exhausted search reports the total fuel it has left). -/
+private def usedOf (total f : Nat) : Step Unit → Nat
+  | .yield _ M' => f - M'.fuel
+  | .exhausted _ left => total - left
+  | .paused _ | .outOfFuel | .error _ => f
+
 /-- Run at most `n` resolution steps of the query, out of its remaining budget. Slices of any
 size give the same solutions in the same order as one run with the whole budget; running out
 of the budget itself is `error outOfFuel`. A nested `findall` finishes inside the slice that
@@ -428,9 +435,11 @@ query, answering a call to a declared host predicate with `fn`. A call to a host
 one resolution step, whatever `fn` does. Slices of any size give the same solutions in the
 same order as one run with the whole budget, provided `fn` is a function of its arguments
 (see `HostFn`). A query of a program that declared no host predicate gives what `runSlice`
-gives. -/
+gives. The slice's fuel used comes with it: all of `n` (or what was left) when the slice
+paused, the steps up to the solution or to the end of the search otherwise; the fuel used by
+all the slices of a run is the same for any slice size. -/
 -- @tg: implements:: [[openspec:elpi-host-api#Host predicates in sliced runs]]
-def runSliceIO (fn : HostFn) (q : Query) (n : Nat) : IO Slice := do
+def runSliceIO (fn : HostFn) (q : Query) (n : Nat) : IO (Slice × Nat) := do
   let ⟨env, syms, names, M, ioEnv, hostPreds⟩ := q
   let total := M.totalFuel
   let f := min n total
@@ -439,7 +448,7 @@ def runSliceIO (fn : HostFn) (q : Query) (n : Nat) : IO Slice := do
     | some c => m.insert c.idx (hostBuiltin fn sig)
     | none => m
   let r ← runLoop { ioEnv with builtins } { M with fuel := f, reserve := total - f }
-  return sliceOf env syms names ioEnv hostPreds r
+  return (sliceOf env syms names ioEnv hostPreds r, usedOf total f r)
 
 /-- Every solution of a query, running it in slices of `n` steps; stops at the first error. -/
 partial def solveSliced (q : Query) (n : Nat) (limit : Nat := 1000000) :
@@ -464,7 +473,7 @@ where
   go (q : Query) (acc : Array (Array (String × ResultTerm))) :
       IO (Except ElpiError (Array (Array (String × ResultTerm)))) := do
     if acc.size ≥ limit then return .ok acc
-    match ← runSliceIO fn q n with
+    match (← runSliceIO fn q n).1 with
     | .solution bs _ q' => go q' (acc.push bs)
     | .paused q' => go q' acc
     | .exhausted => return .ok acc

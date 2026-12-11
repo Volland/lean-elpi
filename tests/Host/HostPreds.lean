@@ -28,7 +28,7 @@ private partial def runAll (fn : Host.HostFn) (q : Host.Query) (n : Nat) :
 where
   go (q : Host.Query) (acc : Array (Array (String × Host.ResultTerm))) :
       IO (Array (Array (String × Host.ResultTerm)) × String) := do
-    match ← Host.runSliceIO fn q n with
+    match (← Host.runSliceIO fn q n).1 with
     | .solution bs _ q' => go q' (acc.push bs)
     | .paused q' => go q' acc
     | .exhausted => return (acc, "exhausted")
@@ -122,3 +122,24 @@ pairs N :- std.findall (reach 1 _) L, std.length L N."
   match Host.declareHost p "r" "pred r o:int." with
   | .ok _ => fail "a clash must be refused"
   | .error e => check (hasSub (toString e) "clashes") s!"clash is reported: {e}"
+
+-- the fuel a run uses does not depend on the slice size
+#eval show IO Unit from do
+  let p ← declared (← hostLoad edgeProgram) "edge" "pred edge i:int, o:int."
+  let calls ← IO.mkRef 0
+  let fn := edgeFn calls
+  let usedWith (n : Nat) : IO Nat := do
+    let mut q ← goalOf p "reach" #[.value (.int 1), .out "X"]
+    let mut used := 0
+    repeat
+      let (s, u) ← Host.runSliceIO fn q n
+      used := used + u
+      match s with
+      | .solution _ _ q' => q := q'
+      | .paused q' => q := q'
+      | .exhausted | .error _ => break
+    return used
+  let want ← usedWith defaultFuel
+  check (want > 0) "a run uses fuel"
+  for n in [1, 64, 10000] do
+    expectEq (← usedWith n) want s!"fuel used in slices of {n}"
