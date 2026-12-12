@@ -8,10 +8,10 @@ Rules nobody on this project chose: licenses, installed versions, platform limit
 
 ## Upstream ELPI is LGPL
 
-The reference implementation of ELPI is distributed under LGPL-2.1, so porting or vendoring it makes the result a derivative work.
+The reference implementation of ELPI is distributed under LGPL-2.1; its license governs code ported or copied from it, such as the upstream test programs under `tests/upstream/sources/`.
 
 - source:: LICENSE file of the upstream ELPI repository (LPCIC/elpi)
-- constrains:: [[decisions#Clean-room Apache license]]
+- constrains:: [[decisions#Port inspired by the OCaml ELPI]]
 - constrains:: [[decisions#Native Lean engine]]
 - constrains:: [[components#Standard library]]
 
@@ -19,7 +19,9 @@ The reference implementation of ELPI is distributed under LGPL-2.1, so porting o
 
 The ELPI installed on the development machine through opam is version 1.18.2, which makes it the oracle that defines reference answers.
 
-- source:: `elpi -version` in the opam default switch, 2026-10-14
+It is built with OCaml 4.14.2, and `scripts/install-oracle.sh` pins that pair in a dedicated switch. Upstream itself is at v4.1.1 (December 2026); the oracle stays at 1.18 on purpose ([[decisions#ELPI 1.18 dialect]]).
+
+- source:: `elpi -version` and `ocaml -version` in the opam default switch, 2026-10-14, checked again 2026-12-12
 - constrains:: [[decisions#ELPI 1.18 dialect]]
 - constrains:: [[components#Conformance harness]]
 

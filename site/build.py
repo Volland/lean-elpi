@@ -109,7 +109,7 @@ def front(text: str):
     return meta, text
 
 # ---------------------------------------------------------------- layout
-NAV = [("/", "Home"), ("/book/", "Book"), ("/blog/", "Blog"), (REPO, "GitHub")]
+NAV = [("/", "Home"), ("/book/", "Book"), ("/blog/", "Blog"), ("/credits/", "Credits"), (REPO, "GitHub")]
 
 def page(title, body, path, desc="", extra_nav="", article=True):
     nav = "".join(
@@ -135,7 +135,7 @@ def page(title, body, path, desc="", extra_nav="", article=True):
 {body}
 </main>
 <footer><div class="wrap">
-<p>LeanElpi is open source under the <a href="{REPO}/blob/main/LICENSE">Apache-2.0 license</a>.</p>
+<p>LeanElpi is open source under the <a href="{REPO}/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="{BASE}/credits/">credits</a>.</p>
 <p><a href="{BASE}/impressum/">Impressum</a> · <a href="{BASE}/datenschutz/">Datenschutz</a> · <a href="{BASE}/agb/">AGB</a></p>
 </div></footer>
 </body>
@@ -203,7 +203,7 @@ def main():
             "/blog/", desc=m.get("summary", "")))
 
     # legal
-    for slug in ("impressum", "datenschutz", "agb"):
+    for slug in ("credits", "impressum", "datenschutz", "agb"):
         m, body = front((SRC / f"{slug}.md").read_text(encoding="utf-8"))
         write(f"{slug}/index.html", page(m["title"], f"<article>{md(body)}</article>", f"/{slug}/"))
     write("404.html", page("Not found", "<h1>Page not found</h1><p><a href=\"" + BASE + "/\">Back to the home page</a></p>", "/"))

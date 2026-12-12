@@ -10,14 +10,14 @@
 <body>
 <header class="top"><div class="wrap">
 <a class="brand" href="/lean-elpi/">Lean<span>Elpi</span></a>
-<nav><a href="/lean-elpi/" aria-current=page>Home</a><a href="/lean-elpi/book/">Book</a><a href="/lean-elpi/blog/">Blog</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
+<nav><a href="/lean-elpi/" aria-current=page>Home</a><a href="/lean-elpi/book/">Book</a><a href="/lean-elpi/blog/">Blog</a><a href="/lean-elpi/credits/">Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
 </div></header>
 <main class="wrap">
 
 <div class="home">
 <section class="hero">
 <h1>λProlog, natively in Lean 4</h1>
-<p class="lead">LeanElpi is a clean-room Lean 4 implementation of ELPI, the extended λProlog. Write logic programs over higher-order terms, run them from the command line or inside Lean, and have the Lean kernel check the proofs they find.</p>
+<p class="lead">LeanElpi is a Lean 4 port of ELPI, the extended λProlog, inspired by the OCaml ELPI of Claudio Sacerdoti Coen and Enrico Tassi. Write logic programs over higher-order terms, run them from the command line or inside Lean, and have the Lean kernel check the proofs they find.</p>
 <div class="btns">
 <a class="btn" href="/lean-elpi/book/getting-started/">Get started</a>
 <a class="btn alt" href="/lean-elpi/book/">Read the book</a>
@@ -99,6 +99,11 @@ p = Program("pred n o:int.\nn 1.\nn 2.")
 </section>
 
 <section>
+<h2>Standing on ELPI's shoulders</h2>
+<p>LeanElpi would not exist without <a href="https://github.com/LPCIC/elpi">ELPI</a>, the Embeddable λProlog Interpreter by <strong>Claudio Sacerdoti Coen</strong> and <strong>Enrico Tassi</strong>, with Cvetan Dunchev, Ferruccio Guidi, Marco Maggesi and Davide Fissore. LeanElpi follows ELPI's language, borrowed the designs of its runtime, runs its test programs, and uses ELPI 1.18.2 as the oracle that decides what a program means. It is a port inspired by their work, not a clean-room implementation. <a href="/lean-elpi/credits/">Credits and the exact versions</a>.</p>
+</section>
+
+<section>
 <h2>Why higher-order logic</h2>
 <p>Programs, proofs and formulas have binders. A logic language that understands binders can manipulate them safely, and a system that records its derivations can hand them to a trusted checker. That combination is useful whenever a learned component proposes and a symbolic one must verify. The book chapter <a href="/lean-elpi/book/neuro-symbolic/">Higher-order logic and neuro-symbolic systems</a> makes the case.</p>
 </section>
@@ -106,7 +111,7 @@ p = Program("pred n o:int.\nn 1.\nn 2.")
 
 </main>
 <footer><div class="wrap">
-<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>.</p>
+<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/lean-elpi/credits/">credits</a>.</p>
 <p><a href="/lean-elpi/impressum/">Impressum</a> · <a href="/lean-elpi/datenschutz/">Datenschutz</a> · <a href="/lean-elpi/agb/">AGB</a></p>
 </div></footer>
 </body>

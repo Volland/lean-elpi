@@ -23,7 +23,7 @@ ELPI is an extended, fast implementation of λProlog by the Inria and Coq-Elpi c
 
 ## LeanElpi
 
-LeanElpi is a **clean-room** Lean 4 implementation of the ELPI 1.18 dialect: no upstream code is ported. It exists for three reasons.
+LeanElpi is a Lean 4 port of the ELPI 1.18 dialect, inspired by the OCaml [ELPI](https://github.com/LPCIC/elpi) of Claudio Sacerdoti Coen and Enrico Tassi. It follows ELPI's language, learned from its runtime and runs its test programs; the [credits page](/credits/) says what it owes to them. It exists for three reasons.
 
 - **Embedding.** Lean's own metaprogramming is powerful but low-level. A declarative language with binders is a better fit for many tactics and program transformations.
 - **Trust.** A search engine can be wrong. In Lean, the kernel can check what the engine finds.

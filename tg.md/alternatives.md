@@ -79,10 +79,10 @@ Rejected because deep searches overflow the native stack, cut needs ad-hoc escap
 
 Translate the OCaml implementation and vendor the upstream `.elpi` standard library, accepting the LGPL-2.1.
 
-Rejected because the whole project would become LGPL, unlike Lean and Mathlib, which are Apache-2.0.
+Rejected because the whole project would become LGPL, unlike Lean and Mathlib, which are Apache-2.0. LeanElpi is instead a native Lean port inspired by the OCaml ELPI ([[decisions#Port inspired by the OCaml ELPI]]), with a standard library of its own under the upstream names.
 
 - status:: rejected
-- -contradicts:: [[decisions#Clean-room Apache license]]
+- -contradicts:: [[decisions#Port inspired by the OCaml ELPI]]
 - motivated_by:: [[constraints#Upstream ELPI is LGPL]]
 
 ## ELPI 2.x dialect

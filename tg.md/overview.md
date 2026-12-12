@@ -3,7 +3,7 @@ openspec: [elpi-core-engine, elpi-typechecker, elpi-constraints, elpi-solver-api
 ---
 # Overview
 
-LeanElpi is a clean-room Lean 4 implementation of the ELPI dialect of λProlog, built to embed in Lean as a metaprogramming tool, a runtime library and a standalone binary.
+LeanElpi is a Lean 4 port, inspired by the OCaml ELPI of Claudio Sacerdoti Coen and Enrico Tassi, of the ELPI dialect of λProlog, built to embed in Lean as a metaprogramming tool, a runtime library and a standalone binary.
 
 The project is in the specification phase: the design is fixed in [[decisions]], requirements are written as OpenSpec changes ([[changes]]), and a Lake skeleton mirrors the planned [[components]].
 

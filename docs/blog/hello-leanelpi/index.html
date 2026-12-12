@@ -10,12 +10,12 @@
 <body>
 <header class="top"><div class="wrap">
 <a class="brand" href="/lean-elpi/">Lean<span>Elpi</span></a>
-<nav><a href="/lean-elpi/">Home</a><a href="/lean-elpi/book/">Book</a><a href="/lean-elpi/blog/" aria-current=page>Blog</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
+<nav><a href="/lean-elpi/">Home</a><a href="/lean-elpi/book/">Book</a><a href="/lean-elpi/blog/" aria-current=page>Blog</a><a href="/lean-elpi/credits/">Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
 </div></header>
 <main class="wrap prose">
 
 <article><p class=meta><time>2026-10-14</time> · Volodymyr Pavlyshyn</p><h1 id="announcing-leanelpi-0-1">Announcing LeanElpi 0.1</h1>
-<p>Today we publish the first release of LeanElpi, a clean-room implementation of the ELPI dialect of λProlog in Lean 4.</p>
+<p>Today we publish the first release of LeanElpi, an implementation of the ELPI dialect of λProlog in Lean 4, inspired by the OCaml ELPI. (This post first called it clean-room; that was not accurate, see the <a href="/lean-elpi/credits/">credits</a>.)</p>
 <h2 id="what-is-in-0-1">What is in 0.1</h2>
 <ul><li><strong>The engine</strong>: typed clauses, backtracking, <code>pi</code> and <code>=&gt;</code> goals, higher-order pattern unification, modes, a standard library, a command-line tool and a lazy library API.</li><li><strong>Constraints</strong>: delayed goals, a backtrackable constraint store and CHR, with native handlers and unification hooks for extensions.</li><li><strong>Lean integration</strong>: expression reflection, quotations, tactics and commands written in λProlog, <code>deriving Elpi</code>, and a small DSL for rules.</li><li><strong>The LF layer</strong>: dependently typed signatures, proof terms for every answer, export to Lean inductives, kernel-checked certificates, search strategies, mode and totality checking, and a bridge to Lean computation.</li></ul>
 <h2 id="try-it">Try it</h2>
@@ -26,7 +26,7 @@
 <p>Issues and ideas are welcome on <a href="https://github.com/Volland/lean-elpi/issues">GitHub</a>.</p></article>
 </main>
 <footer><div class="wrap">
-<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>.</p>
+<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/lean-elpi/credits/">credits</a>.</p>
 <p><a href="/lean-elpi/impressum/">Impressum</a> · <a href="/lean-elpi/datenschutz/">Datenschutz</a> · <a href="/lean-elpi/agb/">AGB</a></p>
 </div></footer>
 </body>

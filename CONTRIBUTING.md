@@ -1,19 +1,23 @@
 # Contributing
 
-## Clean-room policy
+## Working from upstream ELPI
 
-Upstream ELPI is LGPL-2.1; LeanElpi is Apache-2.0 and is a clean-room implementation
-(`tg.md/decisions.md#Clean-room Apache license`). Contributors **must not read or copy the
-upstream ELPI sources** (`elpi` on opam, `LPCIC/elpi` on GitHub, including its `*.elpi`
-standard library and its test suite). Behaviour is taken from:
+LeanElpi is a Lean port inspired by the OCaml [ELPI](https://github.com/LPCIC/elpi) of Claudio
+Sacerdoti Coen and Enrico Tassi (`tg.md/decisions.md#Port inspired by the OCaml ELPI`). It is
+not a clean-room implementation: its design learned from upstream's documentation, papers,
+runtime and test suite. Upstream ELPI is LGPL-2.1, LeanElpi is Apache-2.0. So:
 
-- the ELPI documentation and the published papers,
-- black-box runs of the installed oracle (`elpi -test`, `elpi -parse-term`, `-print-ast`),
-  never its source code, and
-- the specs in `openspec/`.
+- **Credit upstream.** When a design follows upstream, say so in the change's design document
+  and, where it helps readers, in the code comment.
+- **Keep upstream files apart.** Copies of upstream test programs live in
+  `tests/upstream/sources/` with upstream's license (`LICENSE-ELPI`); nothing from upstream is
+  copied into `Elpi/` or `lib/elpi/` without the maintainer's agreement on its license.
+- **The oracle decides 1.18 behaviour.** Behaviour is checked against runs of the installed
+  ELPI 1.18.2 (`scripts/install-oracle.sh`) and the specs in `openspec/`. Newer upstream
+  features follow `tg.md/decisions.md#Upstream extensions that keep 1.18 programs`.
 
-The conformance corpus (`tests/conformance/corpus/`) is written by this project, not copied
-from upstream. When the oracle's behaviour differs from a spec, record the decision in
+The conformance corpus (`tests/conformance/corpus/`) is written by this project. When the
+oracle's behaviour differs from a spec, record the decision in
 `tests/conformance/divergences.md` and fix the spec in a change.
 
 ## Workflow

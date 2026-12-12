@@ -3,13 +3,15 @@
 **λProlog inside Lean 4.** Write tactics, commands and proof search as logic programs, share
 types and functions with Lean in both directions, and get proofs the Lean kernel checks.
 
-LeanElpi is a clean-room, native Lean 4 implementation of the [ELPI](https://github.com/LPCIC/elpi)
-dialect of λProlog, the language behind Coq-Elpi. It embeds in Lean as a metaprogramming tool (commands, tactics,
+LeanElpi is a native Lean 4 port of the [ELPI](https://github.com/LPCIC/elpi) dialect of
+λProlog, the language behind Coq-Elpi (now Rocq-Elpi). It is inspired by the OCaml ELPI of
+Claudio Sacerdoti Coen and Enrico Tassi, and learned from its design, runtime and test suite
+(see [Credits](#credits)). It embeds in Lean as a metaprogramming tool (commands, tactics,
 `MetaM` builtins), works as a pure library for ordinary Lean programs, ships a
 standalone `lean-elpi` binary, and adds an opt-in LF layer with kernel-checked proof
 terms.
 
-**Status:** version 0.3: the engine, constraints, Lean integration, the LF layer and the Lean/ELPI type bridge are implemented. Documentation site and book: https://volland.github.io/lean-elpi/ (sources in `site/`, built into `docs/` with `python3 site/build.py`).
+**Status:** version 0.4.4: the engine, constraints, Lean integration, the LF layer, the Lean/ELPI type bridge, the host API and the Python, Node.js and Rust bindings are implemented. Documentation site and book: https://volland.github.io/lean-elpi/ (sources in `site/`, built into `docs/` with `python3 site/build.py`).
 
 ## Use it in your project
 
@@ -76,7 +78,7 @@ macOS and Linux, no Lean installation needed. Guide: [From Python, Node.js and R
 
 ## Performance and compatibility
 
-Measured against ELPI 1.18 on ELPI's own performance programs (`tests/bench`), all 24 of them run on release 0.3.3 (11 were rejected by 0.3.2). It is about 2.4 times slower by geometric mean over the 20 programs where ELPI takes more than 0.1 s, 6.2 times at worst, and faster than ELPI on `cbv`, on start-up and on the smallest programs; release 0.3.2 was 2.3 times slower on the programs it could read, and 0.3.0 was 31 times. It passes 52 of the 114 upstream ELPI tests that apply and 38 of 40 corpus programs. Memory is 50 to 200 MB, except `map` on lists (1.4 GB: nothing reclaims variables in a long run). Details, the known failures and how to reproduce: the blog posts [compatibility and performance](https://volland.github.io/lean-elpi/blog/compatibility-and-performance/) [why it was slow](https://volland.github.io/lean-elpi/blog/why-leanelpi-was-slow/) and [every performance program runs](https://volland.github.io/lean-elpi/blog/every-performance-program-runs/) and [what we took from ELPI's runtime](https://volland.github.io/lean-elpi/blog/what-we-took-from-elpi/).
+Measured on 12 December 2026 against ELPI 1.18.2 (OCaml 4.14.2) on ELPI's own performance programs (`tests/bench`, results in `tests/bench/results/2026-12-12-upstream-extensions.json`): all 24 run. LeanElpi is about 2.3 times slower by geometric mean over the 20 programs where ELPI takes more than 0.1 s, 5.9 times at worst (`set_ho`), and faster than ELPI on `cbv` (4 times), on start-up and on the smallest programs. That is the same as on 0.3.3 in October (2.4 and 6.2); 0.3.0 was 31 times slower. It passes 53 of the 114 upstream ELPI tests that apply and 40 of 42 corpus programs. Memory is 50 to 200 MB, except `map` on lists (1.4 GB: nothing reclaims variables in a long run). Details, the known failures and how to reproduce: the blog posts [compatibility and performance](https://volland.github.io/lean-elpi/blog/compatibility-and-performance/) [why it was slow](https://volland.github.io/lean-elpi/blog/why-leanelpi-was-slow/) and [every performance program runs](https://volland.github.io/lean-elpi/blog/every-performance-program-runs/) and [what we took from ELPI's runtime](https://volland.github.io/lean-elpi/blog/what-we-took-from-elpi/) and [catching up with ELPI 4](https://volland.github.io/lean-elpi/blog/catching-up-with-elpi-4/).
 
 See [CHANGELOG.md](CHANGELOG.md) for releases and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
 
@@ -104,10 +106,37 @@ tg check && tg validate  # links, structure, typed edges
 
 ```bash
 lake build                        # library + lean-elpi executable (Lean 4.35.0)
-tests/conformance/run.sh record   # store ELPI 1.18 oracle answers (needs opam elpi)
+scripts/install-oracle.sh         # ELPI 1.18.2 on OCaml 4.14.2, in its own opam switch
+tests/conformance/run.sh record   # store ELPI 1.18 oracle answers
 tests/conformance/run.sh          # compare lean-elpi against the oracle
 ```
 
+## Versions
+
+Every published number and every compatibility claim refers to these versions.
+
+| What | Version |
+|---|---|
+| Lean toolchain | `leanprover/lean4:v4.35.0` (`lean-toolchain`), Lake 5.0.0 |
+| LeanElpi | 0.4.4 (`lakefile.lean`; bindings checked by `scripts/check-versions.sh`) |
+| Language dialect and oracle | ELPI 1.18.2 from opam, built with OCaml 4.14.2 (`scripts/install-oracle.sh`) |
+| Upstream ELPI reviewed | v4.1.1, December 2026 (see the blog post on catching up with ELPI 4) |
+| Teyjus (2026-10-15 benchmark only) | 2.1.1 |
+| Benchmark machine | Apple M2 Max, 64 GB, macOS; Python 3.12 for `tests/bench/run.py` |
+
+## Credits
+
+LeanElpi exists because of [ELPI](https://github.com/LPCIC/elpi), the Embeddable λProlog
+Interpreter by **Claudio Sacerdoti Coen** (University of Bologna) and **Enrico Tassi** (Inria),
+with contributions from Cvetan Dunchev, Ferruccio Guidi, Marco Maggesi and Davide Fissore
+(upstream `AUTHORS.md`). LeanElpi is not a clean-room implementation: it follows ELPI's
+language, borrows the designs of its runtime (compiled clauses, prepared candidate lists,
+hypothesis indexing), runs ELPI's own test programs in `tests/upstream/`, and uses ELPI 1.18 as
+the oracle that decides what a program means. To cite ELPI, use its
+[system description](https://hal.inria.fr/hal-01176856/) (LPAR 2015). λProlog itself is due to
+Dale Miller and Gopalan Nadathur, and Teyjus is the other implementation we measure against.
+
 ## License
 
-Apache-2.0, clean-room: no upstream ELPI (LGPL-2.1) code is ported or vendored.
+LeanElpi is released under Apache-2.0 (`LICENSE`). Upstream ELPI is LGPL-2.1; the upstream test
+programs copied under `tests/upstream/sources/` keep that license (`tests/upstream/LICENSE-ELPI`).

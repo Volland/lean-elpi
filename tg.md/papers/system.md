@@ -3,7 +3,7 @@ openspec: [elpi-core-engine, elpi-runtime-library, elpi-cli, elpi-conformance, e
 ---
 # LeanElpi: Embedding Lambda Prolog in Lean 4
 
-This paper introduces LeanElpi, a clean-room Lean 4 implementation of the ELPI dialect of λProlog, and explains how its parts fit together and why they were designed this way.
+This paper introduces LeanElpi, a Lean 4 port of the ELPI dialect of λProlog inspired by the OCaml ELPI of Claudio Sacerdoti Coen and Enrico Tassi, and explains how its parts fit together and why they were designed this way.
 
 ## Abstract
 
@@ -24,7 +24,7 @@ LeanElpi fills that gap with four constraints in mind:
 - **Native**: no OCaml in the build, so the engine runs wherever Lean runs and can call `MetaM` directly ([[constraints#MetaM is not callable from C]]).
 - **Faithful**: programs written for upstream ELPI 1.18 behave the same ([[decisions#ELPI 1.18 dialect]], [[constraints#Oracle is ELPI 1.18]]).
 - **Safe**: anything ELPI produces about Lean is re-checked by Lean, and the kernel stays the trust anchor ([[constraints#Kernel is the trust anchor]]).
-- **Clean-room**: Apache-2.0, written from the published semantics without porting the LGPL sources ([[decisions#Clean-room Apache license]], [[constraints#Upstream ELPI is LGPL]]).
+- **Inspired by the OCaml ELPI**: a native Lean port that learned from upstream's design, runtime and test suite, and credits its authors ([[decisions#Port inspired by the OCaml ELPI]], [[constraints#Upstream ELPI is LGPL]]).
 
 The rest of the paper gives just enough background, describes the architecture, walks one example through every way of running it, and explains how faithfulness and traceability are maintained. Companion papers go deeper: "A Persistent Abstract Machine for Lambda Prolog" (the engine), "Plain Types and Independent Types" (the type bridge), "Writing Your Own Solver", "Using Lean and ELPI Together" and "Certified Proof Search with LF".
 
@@ -311,7 +311,7 @@ M1 ships four ways to run a program, all on the same engine core.
 - **Runtime library.** `Elpi.Program.load` parses, resolves `accumulate` against the embedded libraries, typechecks and compiles a program to an immutable `CompiledProgram`. `Elpi.solve` is a pure function returning a `LazyList` of solutions, `Elpi.solveIO` runs the same machine in `IO`, and `Elpi.solveAs` decodes answer variables into Lean values through `FromElpi`. `assert` and `withBuiltin` return new programs that share structure with the original.
 - **Compiled programs.** `elpi_program foo "…"` runs the pipeline at elaboration time and stores the lowered clauses as plain data (`ToExpr`), so `foo.compiled` is rebuilt without any parsing; `elpi_main foo` makes it an executable.
 - **CLI.** `lean-elpi FILE… [-test | -exec P -- ARGS] [-I DIR] [--lean-env M1,M2] [--fuel N]`, or a REPL. With `--lean-env` the registered Lean builtins run in `MetaM` ([[decisions#Monad-generic core and packaging]]).
-- **Libraries.** `lib/elpi/builtin.elpi` (types of the control constructs and builtins) and `lib/elpi/std.elpi` are written clean-room and embedded with `include_str`; the resolver searches the accumulating file's directory, `-I` paths, the package's `lib/elpi/`, the dependencies' `lib/elpi/` in manifest order, then the embedded copies.
+- **Libraries.** `lib/elpi/builtin.elpi` (types of the control constructs and builtins) and `lib/elpi/std.elpi` are LeanElpi's own, under the upstream names, and embedded with `include_str`; the resolver searches the accumulating file's directory, `-I` paths, the package's `lib/elpi/`, the dependencies' `lib/elpi/` in manifest order, then the embedded copies.
 
 The conformance harness (`lake run conformance`) runs the corpus under the ELPI 1.18 oracle and under `lean-elpi` and compares output and exit status. Its findings so far are recorded rather than hidden: the oracle approximates non-pattern unification where the spec suspends, it declares `std.append`'s first two arguments as inputs, and `size`/`substring` are evaluable functions rather than predicates ([[decisions#Oracle wins over spec examples]]).
 

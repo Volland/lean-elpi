@@ -13,7 +13,7 @@ Each decision states its context, the choice and its consequences, then its `sta
 
 ## Native Lean engine
 
-LeanElpi is a clean-room λProlog engine written in Lean 4 itself, not a binding to the OCaml ELPI library and not a subprocess.
+LeanElpi is a λProlog engine written in Lean 4 itself, not a binding to the OCaml ELPI library and not a subprocess.
 
 **Context.** ELPI exists as an OCaml library. Lean could link it through C FFI, talk to it over pipes, or reimplement it. Using Lean and ELPI together means ELPI predicates must call `MetaM` (type inference, definitional equality, elaboration) during search, and choice points must rewind Lean state.
 
@@ -97,18 +97,32 @@ The language arrives in three milestones: M1 core λProlog, M2 constraints and C
 - status:: accepted
 - motivated_by:: [[decisions#ELPI 1.18 dialect]]
 
-## Clean-room Apache license
+## Port inspired by the OCaml ELPI
 
-LeanElpi is written from papers and documentation, never from upstream source, and is licensed Apache-2.0 like Lean and Mathlib.
+LeanElpi is a Lean port inspired by the OCaml ELPI of Claudio Sacerdoti Coen and Enrico Tassi, not a clean-room implementation, and it credits them wherever it describes itself.
 
-**Context.** Upstream ELPI is LGPL-2.1. Porting its OCaml code or vendoring its `.elpi` standard library makes LeanElpi a derivative work.
+**Context.** The first releases were described as clean-room, written only from papers, documentation and runs of the oracle. In practice the work learned from upstream's runtime, its documentation and its own test programs: the clause compilation, the prepared candidate lists and hypothesis indexing follow `runtime.ml` ([the blog post](https://volland.github.io/lean-elpi/blog/what-we-took-from-elpi/)), and the upstream suite runs ELPI's tests. Calling that clean-room was not accurate. Upstream ELPI is LGPL-2.1, LeanElpi is Apache-2.0.
 
-**Decision.** Clean-room implementation and a clean-room standard library with the same predicate names and behaviour. Running the LGPL binary as an external test oracle is allowed.
+**Decision.** Describe LeanElpi as a Lean port inspired by the OCaml ELPI. Credit ELPI's authors and contributors (`AUTHORS.md` upstream) in the README, on the site and in the documentation. Keep the copies of upstream test programs under `tests/upstream/sources/` with upstream's license (`LICENSE-ELPI`). The engine stays a native Lean program and the 1.18 binary stays the test oracle.
 
-**Consequences.** Users can depend on LeanElpi under the same terms as Lean. Contributors must not copy upstream code.
+**Consequences.** The project's descriptions match how it was built. Contributors may read upstream sources and documentation, and they say so in a change when a design follows upstream. The license of LeanElpi itself (Apache-2.0) is the maintainer's decision. This decision changes the description, not the license file.
 
 - status:: accepted
 - motivated_by:: [[constraints#Upstream ELPI is LGPL]]
+
+## Upstream extensions that keep 1.18 programs
+
+LeanElpi takes an upstream feature newer than ELPI 1.18 only when every program the 1.18 oracle accepts without a warning keeps its meaning.
+
+**Context.** Upstream reached v4.1.1 in December 2026. Some additions are small and useful (spilling in clause heads, `:autospill`, float functions, `reset_new_int`, `-parse-clause`); others change what 1.18 programs do (namespace resolution across blocks, errors for comparisons on non-numbers) or the dialect itself (`func`, determinacy checking).
+
+**Decision.** Take a feature when 1.18 rejects the programs that use it, or treats its names as undeclared constants. Its names are not declared in the prelude when a 1.18 program could define the same name (upstream's `queens` defines `exp`). Lean golden tests are the reference for such features, written from upstream's changelog and manual, since the 1.18 oracle cannot check them.
+
+**Consequences.** The oracle stays the reference for every 1.18 program, and users get the small upstream additions. Features that change 1.18 programs wait for a dialect change with a new oracle ([[alternatives#ELPI 2.x dialect]]).
+
+- status:: accepted
+- motivated_by:: [[decisions#ELPI 1.18 dialect]]
+- motivated_by:: [[constraints#Oracle is ELPI 1.18]]
 
 ## Persistent store
 
