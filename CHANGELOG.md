@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.4 — 2026-12-12
+
 What Metastrudel's reasoner needs from the host API (OpenSpec change `add-host-api`, requirement "Host predicates in sliced runs").
 
 ### Added
