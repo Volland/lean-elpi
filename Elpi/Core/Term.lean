@@ -95,10 +95,10 @@ where
   go (t : Term) : Term :=
     match t with
     | .bound l => if l ≥ d then .bound (l + k) else t
-    | .app h as => .app (go h) (as.map go)
-    | .lam b => .lam (go b)
-    | .uvar u as => .uvar u (as.map go)
-    | .cvar i as => .cvar i (as.map go)
+    | .app h as => updApp t h as (go h) (as.mapMono go)
+    | .lam b => updLam t b (go b)
+    | .uvar u as => updUVar t u as (as.mapMono go)
+    | .cvar i as => updCVar t i as (as.mapMono go)
     | t => t
 
 mutual
@@ -112,15 +112,15 @@ partial def subst (t : Term) (d : Nat) (a : Term) (k : Nat := 0) : Term :=
     else if l == d then a.shiftUp d k
     else .bound (l - 1)
   | .app h as =>
-    let as' := as.map (subst · d a k)
+    let as' := as.mapMono (subst · d a k)
     match h with
     | .bound l =>
       if l == d then applyAtFrom a d as' (d + k)
-      else .app (subst h d a k) as'
-    | _ => .app h as'
-  | .lam b => .lam (subst b d a (k + 1))
-  | .uvar u as => .uvar u (as.map (subst · d a k))
-  | .cvar i as => .cvar i (as.map (subst · d a k))
+      else updApp t h as (subst h d a k) as'
+    | _ => updApp t h as h as'
+  | .lam b => updLam t b (subst b d a (k + 1))
+  | .uvar u as => updUVar t u as (as.mapMono (subst · d a k))
+  | .cvar i as => updCVar t i as (as.mapMono (subst · d a k))
   | t => t
 
 /-- Substitute `args` for the levels `d, d+1, …, d+n-1` at once in `t` (which lives at depth
@@ -135,15 +135,15 @@ partial def substNTo (t : Term) (d T : Nat) (args : Array Term) (k : Nat) : Term
     else if l < d + n then args[l - d]!.shiftUp T k
     else .bound (l - (d + n) + T)
   | .app h as =>
-    let as' := as.map (substNTo · d T args k)
+    let as' := as.mapMono (substNTo · d T args k)
     match h with
     | .bound l =>
       if d ≤ l && l < d + n then applyAtFrom args[l - d]! T as' (T + k)
-      else .app (substNTo h d T args k) as'
-    | _ => .app h as'
-  | .lam b => .lam (substNTo b d T args (k + 1))
-  | .uvar u as => .uvar u (as.map (substNTo · d T args k))
-  | .cvar i as => .cvar i (as.map (substNTo · d T args k))
+      else updApp t h as (substNTo h d T args k) as'
+    | _ => updApp t h as h as'
+  | .lam b => updLam t b (substNTo b d T args (k + 1))
+  | .uvar u as => updUVar t u as (as.mapMono (substNTo · d T args k))
+  | .cvar i as => updCVar t i as (as.mapMono (substNTo · d T args k))
   | t => t
 
 /-- Substitute `args` for the levels `d, d+1, …, d+n-1` at once in `t` (which lives at depth

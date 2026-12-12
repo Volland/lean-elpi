@@ -1,6 +1,7 @@
 import Std.Data.HashMap
 import Std.Data.HashSet
 import Elpi.Core.Store
+import Elpi.Core.Compact
 import Elpi.Core.Unify
 import Elpi.Core.Index
 import Elpi.Core.Builtins
@@ -63,6 +64,11 @@ structure Machine (σ : Type) where
   resume : Bool := false
   /-- Some LF goal was pruned by the depth bound (not undone by backtracking). -/
   cutoff : Bool := false
+  /-- Store compaction: `some base` lets the machine renumber the variables from `base` on
+  (those its caller does not know by number); `none`, the default, turns it off. -/
+  gcBase : Option Nat := none
+  /-- The variable count at which compaction is next considered. -/
+  gcNext : Nat := 0
   deriving Inhabited
 
 /-- All the fuel the machine may still spend: the slice plus the reserve. -/
@@ -302,8 +308,9 @@ def mkLocal (specs : Std.HashMap Nat (Array Nat)) (s : Store) (t : Term) (d : Na
   | some h =>
     let hargs := localArgs s t d
     let sp := specs.getD h.idx #[]
-    { term := t, depth := d, head := some h, key := localKey s d t d, hargs,
-      ihash := if sp.isEmpty then #[] else indexHashes (s.deref · d) sp hargs }
+    let ihash := if sp.isEmpty then #[] else indexHashes (s.deref · d) sp hargs
+    { term := t, depth := d, head := some h, key := localKey s d t d, hargs, ihash,
+      hkey := (hashPos sp).map fun p => ihash[p]?.getD 0 }
   | none => { term := t, depth := d }
 
 /-- Split a clause set (`,`-conjunction or list) into hypothetical clauses. -/
@@ -354,6 +361,41 @@ end Machine
 
 open Machine
 
+/-- New variables between two compactions, at least: a collection costs about as much as the
+live data it copies, so it waits for at least as many new variables as that. -/
+def gcMinGap : Nat := 262144
+
+/-- Compact the store when enough variables were created since the last time and nothing outside
+the goal stack and the store can name a variable that would be renumbered: no constraints, no
+pending wake-ups, no frozen variables, no hypothesis mentioning one (see `Store.compact`). Only
+the variables created since the newest choice point move. -/
+-- @lat: [[components#Store compaction]]
+def maybeCompact {σ : Type} (M : Machine σ) (s : Store) : Machine σ × Store :=
+  match M.gcBase with
+  | none => (M, s)
+  | some base =>
+    if s.nextVar < M.gcNext then (M, s) else
+    let (lo, trailFrom, noChoice) := match M.choices.back? with
+      | some cp => (max base cp.store.nextVar, cp.store.trailMark, false)
+      | none => (base, 0, true)
+    let skip := { M with gcNext := s.nextVar + gcMinGap }
+    if s.nextVar < lo + gcMinGap || !s.wakeQueue.isEmpty || s.protect != 0 ||
+       !s.cstore.byId.isEmpty || !s.cstore.handlerState.isEmpty then (skip, s) else
+    -- hypotheses are shared by many frames: look at each `Locals` once in a row
+    let (localsOk, _) := M.goals.foldl (init := (true, (none : Option Locals))) fun (ok, prev) f =>
+      if !ok || f.locals.count == 0 then (ok, prev) else
+      match prev with
+      | some p => if Term.sameRef p f.locals then (ok, prev) else
+          (f.locals.list.all (fun lc => !Compact.mentionsFrom lo lc.term &&
+            !lc.hargs.any (Compact.mentionsFrom lo)), some f.locals)
+      | none => (f.locals.list.all (fun lc => !Compact.mentionsFrom lo lc.term &&
+            !lc.hargs.any (Compact.mentionsFrom lo)), some f.locals)
+    if !localsOk then (skip, s) else
+    let frames := M.goals.toArray
+    let (s', roots, work) := s.compact lo (frames.map (·.goal)) trailFrom noChoice
+    let goals := (frames.zipWith (fun f g => if Term.sameRef f.goal g then f else { f with goal := g }) roots).toList
+    ({ M with goals, gcNext := s'.nextVar + max gcMinGap (work + frames.size) }, s')
+
 /-- Frames for goals pushed by a handler or a rule body, in the context of `f`. -/
 def goalFrames (f : Frame) (cutTo : Nat) (goals : List Term) : List Frame :=
   goals.map fun g => { goal := g, depth := f.depth, locals := f.locals, cutTo }
@@ -402,8 +444,8 @@ structure Pick where
   body : Option (Array Term) := none
   /-- Position in `cands` of the matching clause. -/
   index : Nat := 0
-  /-- Checkpoint taken just before the matching attempt. -/
-  cp : Store := {}
+  /-- Mark taken just before the matching attempt. -/
+  mark : Store.Mark := default
   deriving Inhabited
 
 /-- Try candidate `i` and the ones after it, hypotheses `locs` first, then static clauses `stat`.
@@ -412,7 +454,7 @@ updated in place (monadic code would capture it in continuations). -/
 partial def pickClause (locs : Array LocalClause) (stat : Array Clause) (modes : Option (Array Mode))
     (boundary d : Nat) (gargs : Array Term) (s : Store) (i : Nat) : Pick :=
   if i < locs.size + stat.size then
-    let cp := s.checkpoint
+    let mk := s.markNow
     let (s1, r) : Store × Option (Array Term) :=
       if h : i < locs.size then
         let (s2, h, b) := instLocal locs[i] s.track d
@@ -420,8 +462,8 @@ partial def pickClause (locs : Array LocalClause) (stat : Array Clause) (modes :
         (s3, if ok then some #[b] else none)
       else matchClause stat[i - locs.size]! modes s.track boundary gargs d
     match r with
-    | none => pickClause locs stat modes boundary d gargs (s1.undo cp) (i + 1)
-    | some b => { store := s1, body := some b, index := i, cp }
+    | none => pickClause locs stat modes boundary d gargs (s1.undoMark mk) (i + 1)
+    | some b => { store := s1, body := some b, index := i, mark := mk }
   else { store := s }
 
 /-- Unify a builtin's answer tuple with the call arguments, from position `j`. -/
@@ -435,16 +477,16 @@ def unifyTuple (s : Store) (tuple gargs : Array Term) (d : Nat) (j : Nat) : Stor
 inductive PickT where
   | none (s : Store)
   | bad
-  | some (s : Store) (cp : Store) (next : LazyList (Array Term))
+  | some (s : Store) (mk : Store.Mark) (next : LazyList (Array Term))
   deriving Inhabited
 
 partial def pickTuple (gargs : Array Term) (d : Nat) (s : Store) : LazyList (Array Term) → PickT
   | .nil => .none s
   | .cons tuple tl =>
     if tuple.size != gargs.size then .bad else
-    let cp := s.checkpoint
+    let mk := s.mark
     let (s1, ok) := unifyTuple s.track tuple gargs d 0
-    if ok then .some s1 cp tl.get else pickTuple gargs d (s1.undo cp) tl.get
+    if ok then .some s1 mk tl.get else pickTuple gargs d (s1.undoMark mk) tl.get
 
 mutual
 /-- Backtrack to the most recent choice point and resume its alternative. `cur` is the store
@@ -481,10 +523,10 @@ partial def tryClauses {m : Type → Type} {σ : Type} [Monad m] [Backtrackable 
     if p.index + 1 < locs.size + stat.size then
       let host ← Backtrackable.save
       let choices := M.choices.push
-        { goals := M.goals, store := p.cp, host, alt := .clauses call locs stat (p.index + 1) }
+        { goals := M.goals, store := p.mark.checkpoint p.store, host, alt := .clauses call locs stat (p.index + 1) }
       return .cont { M with goals := bodyGoals M.goals b d call barrier, choices } p.store
     else
-      return .cont { M with goals := bodyGoals M.goals b d call barrier } (p.store.settle p.cp)
+      return .cont { M with goals := bodyGoals M.goals b d call barrier } (p.store.settleMark p.mark)
 
 /-- Try the next alternative of a builtin's stream. -/
 partial def tryStream {m : Type → Type} {σ : Type} [Monad m] [Backtrackable m σ]
@@ -495,12 +537,12 @@ partial def tryStream {m : Type → Type} {σ : Type} [Monad m] [Backtrackable m
   match pickTuple gargs d s rest with
   | .none s' => backtrack env M s'
   | .bad => return .done (.error (.runtime "builtin returned a tuple of the wrong size"))
-  | .some s1 cp next =>
+  | .some s1 mk1 next =>
     match next with
-    | .nil => return .cont M (s1.settle cp)
+    | .nil => return .cont M (s1.settleMark mk1)
     | _ =>
       let host ← Backtrackable.save
-      let choices := M.choices.push { goals := M.goals, store := cp, host, alt := .stream call next }
+      let choices := M.choices.push { goals := M.goals, store := mk1.checkpoint s1, host, alt := .stream call next }
       return .cont { M with choices } s1
 
 /-- Run a rule guard in a nested machine with every store variable frozen. `none` means the
@@ -616,6 +658,7 @@ partial def stepM {m : Type → Type} {σ : Type} [Monad m] [Backtrackable m σ]
     return (← backtrack env { M with resume := false } s)
   if !s.wakeQueue.isEmpty then
     return (← drainWake env M s)
+  let (M, s) := if s.nextVar < M.gcNext || M.gcBase.isNone then (M, s) else maybeCompact M s
   match M.goals with
   | [] =>
     -- solution: whatever is still suspended is reported with it
@@ -634,7 +677,7 @@ partial def stepM {m : Type → Type} {σ : Type} [Monad m] [Backtrackable m σ]
       else if c == cFail then backtrack env { M with goals := rest } s
       else if c == cCut then
         return .cont (cut { M with goals := rest } f.cutTo) s
-      else callPred env M s f c #[] rest
+      else callPred env M s f c #[] rest goal
     | .app (.const c) args =>
       if c == cConj && args.size == 2 then
         return .cont { M with goals := { f with goal := args[0]! } :: { f with goal := args[1]! } :: rest } s
@@ -660,9 +703,9 @@ partial def stepM {m : Type → Type} {σ : Type} [Monad m] [Backtrackable m σ]
           | other => Term.applyAt other #[v] d
         return .cont { M with goals := { f with goal := g' } :: rest } s'
       else if c == cEq && args.size == 2 then
-        let cp := s.checkpoint
+        let mk := s.mark
         let (s', ok) := unifyRaw s.track args[0]! args[1]! d
-        if ok then return .cont { M with goals := rest } (s'.settle cp)
+        if ok then return .cont { M with goals := rest } (s'.settleMark mk)
         else backtrack env { M with goals := rest } s'
       else if c == cDeclare && args.size == 2 then
         -- suspend a goal on the variables of the key list
@@ -729,13 +772,13 @@ partial def stepM {m : Type → Type} {σ : Type} [Monad m] [Backtrackable m σ]
           match unify outer args[1]! lst d with
           | some s'' => return .cont { M.refuel fuelLeft with goals := rest } s''
           | none => backtrack env { M with goals := rest } s
-      else callPred env M s f c args rest
+      else callPred env M s f c args rest goal
     | .uvar .. => return .done (.error (.runtime "uninstantiated goal"))
     | _ => return .done (.error (.runtime "ill-formed goal"))
 
 partial def callPred {m : Type → Type} {σ : Type} [Monad m] [Backtrackable m σ] (env : Env m)
     (M : Machine σ) (s : Store) (f : Frame) (c : ConstId) (args : Array Term)
-    (rest : List Frame) : m (SR σ) := do
+    (rest : List Frame) (goal : Term) : m (SR σ) := do
     let d := f.depth
     let M := { M with goals := rest }
     match env.builtins[c.idx]? with
@@ -747,12 +790,25 @@ partial def callPred {m : Type → Type} {σ : Type} [Monad m] [Backtrackable m 
       | .alts s' l => tryStream env M s' f l
     | none =>
       -- normalise the arguments' heads once: later steps then find them already dereferenced
-      let args := args.map (s.deref · d)
+      let args0 := args
+      let args := args.mapMono (s.deref · d)
       let key := if h : 0 < args.size then Key.ofTerm args[0] else .flex
+      let sp? := if env.indexes.isEmpty || f.locals.count == 0 then none else env.indexes[c.idx]?
+      -- the call's hashes under the predicate's `:index` specification, if it has one
+      let ghs := match sp? with
+        | some sp => indexHashes (s.deref · d) sp args
+        | none => #[]
       let mut locs : Array LocalClause := #[]
       if f.locals.unknown == 0 then
-        -- only the hypotheses about this predicate that the first argument allows
-        locs := if f.locals.count == 0 then #[] else f.locals.candidates c key
+        -- only the hypotheses about this predicate that the first argument allows, or the
+        -- bucket of the first indexed argument when the call's hashes
+        locs := if f.locals.count == 0 then #[] else
+          match sp? >>= hashPos with
+          | some p =>
+            let gh := ghs[p]!
+            if gh != 0 then (f.locals.hashCandidates c gh).filter (·.key.compatible key)
+            else f.locals.candidates c key
+          | none => f.locals.candidates c key
       else
         for lc in f.locals.list do
           let ok :=
@@ -762,9 +818,8 @@ partial def callPred {m : Type → Type} {σ : Type} [Monad m] [Backtrackable m 
                       (localKey s lc.depth lc.term lc.depth).compatible key
           if ok then locs := locs.push lc
       -- an `:index` specification narrows the hypotheses the same way as the program's clauses
-      if !env.indexes.isEmpty && !locs.isEmpty then
-        if let some sp := env.indexes[c.idx]? then
-          let ghs := indexHashes (s.deref · d) sp args
+      if !locs.isEmpty then
+        if let some sp := sp? then
           locs := locs.filter fun lc => Id.run do
             for i in [0:sp.size] do
               let n := sp[i]!
@@ -788,7 +843,10 @@ partial def callPred {m : Type → Type} {σ : Type} [Monad m] [Backtrackable m 
         -- unknown predicate without clauses simply fails
         backtrack env M s
       else
-        let call : Frame := { f with goal := (if args.isEmpty then .const c else .app (.const c) args),
+        -- the goal term is kept when no argument head needed dereferencing
+        let g := if Term.sameRef args0 args then goal
+                 else if args.isEmpty then .const c else .app (.const c) args
+        let call : Frame := { f with goal := g,
                                      cutTo := M.choices.size, ldepth := nd }
         tryClauses env M s call locs stat 0
 

@@ -90,11 +90,11 @@ partial def inv (c : InvCtx) (s : Store) (t : Term) (k : Nat) : InvR Term :=
       let rec go (i : Nat) (s : Store) (kept : Array Nat) (outs : Array Term) : Store × Array Nat × Array Term :=
         if h : i < m then
           -- an argument that cannot be expressed is dropped; its partial pruning is undone
-          let cp := s.checkpoint
+          let mk := s.mark
           match inv c s.track ys[i] k with
-          | .ok s' a => go (i + 1) (s'.settle cp) (kept.push i) (outs.push a)
-          | .fail s' => go (i + 1) (s'.undo cp) kept outs
-          | .delay s' => go (i + 1) (s'.undo cp) kept outs
+          | .ok s' a => go (i + 1) (s'.settleMark mk) (kept.push i) (outs.push a)
+          | .fail s' => go (i + 1) (s'.undoMark mk) kept outs
+          | .delay s' => go (i + 1) (s'.undoMark mk) kept outs
         else (s, kept, outs)
       let (s1, kept, outs) := go 0 s #[] #[]
       if kept.size == m && ℓy ≤ c.lvl then .ok s1 (.uvar y outs)
@@ -154,9 +154,10 @@ partial def scanClean (s : Store) (x : UVarId) (lvl : Nat) (t : Term) (d : Nat) 
   | .cvar .. => notClean
   | .uvar y ys =>
     if y == x then notClean else
-    match s.lookup? y with
-    | none => if s.levelOf y ≤ lvl then scanArr s x lvl ys d 0 (fuel - 1) else notClean
-    | some v =>
+    let v := s.get y
+    if isUnassigned v then
+      if s.levelOf y ≤ lvl then scanArr s x lvl ys d 0 (fuel - 1) else notClean
+    else
       if ys.isEmpty then scanClean s x lvl v (s.levelOf y) (fuel - 1)
       else scanClean s x lvl (s.deref t d) d (fuel - 1)
 where
@@ -175,11 +176,11 @@ def solveFlex (s : Store) (x : UVarId) (xs : Array Term) (t : Term) (d : Nat) : 
   | none => (s, .delay)
   | some spine =>
     let c : InvCtx := { x, lvl := s.levelOf x, spine, d }
-    let cp := s.checkpoint
+    let mk := s.mark
     match inv c s.track t 0 with
-    | .ok s' t' => ((s'.setAssign x (lams spine.size t')).settle cp, .ok)
+    | .ok s' t' => ((s'.setAssign x (lams spine.size t')).settleMark mk, .ok)
     | .fail s' => (s', .fail)
-    | .delay s' => (s'.undo cp, .delay)
+    | .delay s' => (s'.undoMark mk, .delay)
 
 /-- η-expansion step for a term meeting a λ at depth `d`. -/
 def etaApp (t : Term) (d : Nat) : Term := Term.mkApp (t.shiftUp d 1) #[.bound d]
@@ -368,16 +369,16 @@ Variables below `Store.protect` are frozen (CHR matching and guards). The argume
 left intact. -/
 -- @tg: implements:: [[openspec:elpi-core-engine#Higher-order pattern unification]]
 def unify (s : Store) (a b : Term) (d : Nat) : Option Store :=
-  let m := s.checkpoint
+  let m := s.mark
   let (s', ok) := unifyRaw s.track a b d
-  if ok then some (s'.settle m) else none
+  if ok then some (s'.settleMark m) else none
 
 /-- Match mode for input arguments: variables with an index below `protect` (the call's
 own variables) may not be assigned. -/
 -- @tg: implements:: [[openspec:elpi-typechecker#Mode declarations]]
 def unifyMatch (s : Store) (protect : Nat) (a b : Term) (d : Nat) : Option Store :=
-  let m := s.checkpoint
+  let m := s.mark
   let (s', ok) := unifyMatchRaw s.track protect a b d
-  if ok then some (s'.settle m) else none
+  if ok then some (s'.settleMark m) else none
 
 end Elpi

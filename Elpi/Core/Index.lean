@@ -189,7 +189,16 @@ structure PredDB where
   /-- The `:index` specification: how deep each argument is indexed (0: not at all). Empty means
   the default, the first argument to depth one, which `byKey` answers by itself. -/
   spec : Array Nat := #[]
+  /-- With an `:index` specification: the first indexed argument. Its clauses are bucketed by that
+  argument's `groundHash` in `byHash`, each bucket merged in clause order with the clauses whose
+  hash there is `0` (a variable within the indexed depth), which alone are `hflex`. -/
+  hpos : Option Nat := none
+  byHash : Lean.PersistentHashMap UInt64 (Array Clause) := {}
+  hflex : Array Clause := #[]
   deriving Inhabited
+
+/-- The argument an `:index` specification buckets on: the first one indexed at all. -/
+def hashPos (spec : Array Nat) : Option Nat := spec.findIdx? (· > 0)
 
 namespace PredDB
 
@@ -198,10 +207,20 @@ def push (db : PredDB) (c : Clause) : PredDB :=
   let c := c.compile
   let c := if db.spec.isEmpty then c else { c with ihash := indexHashes id db.spec c.args }
   let clauses := db.clauses.push c
+  let db := match db.hpos with
+    | none => db
+    | some p =>
+      match c.ihash[p]? with
+      | some h =>
+        if h == 0 then
+          { db with byHash := db.byHash.foldl (init := db.byHash) (fun m k b => m.insert k (b.push c)),
+                    hflex := db.hflex.push c }
+        else { db with byHash := db.byHash.insert h ((db.byHash.findD h db.hflex).push c) }
+      | none => db
   match firstKey c.head with
   | .flex =>
     let byKey := db.byKey.foldl (init := db.byKey) fun m k b => m.insert k (b.push c)
-    { clauses, byKey, flex := db.flex.push c }
+    { db with clauses, byKey, flex := db.flex.push c }
   | k => { db with clauses, byKey := db.byKey.insert k ((db.byKey.findD k db.flex).push c) }
 
 /-- Build the index of a whole predicate at once, in time linear in the size of its buckets. -/
@@ -237,7 +256,39 @@ def ofArray (cs : Array Clause) (spec : Array Nat := #[]) : PredDB := Id.run do
       else
         out := out.push cs[flexPos[j]!]!; j := j + 1
     byKey := byKey.insert k out
-  return { clauses := cs, byKey, flex := flexPos.map (cs[·]!), spec }
+  let hpos := hashPos spec
+  let (byHash, hflex) := match hpos with
+    | none => (Lean.PersistentHashMap.empty, #[])
+    | some p => bucketByHash cs p
+  return { clauses := cs, byKey, flex := flexPos.map (cs[·]!), spec, hpos, byHash, hflex }
+where
+  /-- Buckets of the clauses by the hash of argument `p`, merged with the hash-0 clauses, in
+  clause order; linear in the size of the buckets. -/
+  bucketByHash (cs : Array Clause) (p : Nat) : Lean.PersistentHashMap UInt64 (Array Clause) × Array Clause := Id.run do
+    let mut slot : Std.HashMap UInt64 Nat := {}
+    let mut groups : Array (UInt64 × Array Nat) := #[]
+    let mut flexPos : Array Nat := #[]
+    for i in [0:cs.size] do
+      let h := cs[i]!.ihash[p]?.getD 0
+      if h == 0 then flexPos := flexPos.push i
+      else
+        match slot[h]? with
+        | some j => groups := groups.modify j fun (k, ps) => (k, ps.push i)
+        | none =>
+          slot := slot.insert h groups.size
+          groups := groups.push (h, #[i])
+    let mut byHash : Lean.PersistentHashMap UInt64 (Array Clause) := {}
+    for (h, ps) in groups do
+      let mut out : Array Clause := Array.mkEmpty (ps.size + flexPos.size)
+      let mut i := 0
+      let mut j := 0
+      while i < ps.size || j < flexPos.size do
+        if j ≥ flexPos.size || (i < ps.size && ps[i]! < flexPos[j]!) then
+          out := out.push cs[ps[i]!]!; i := i + 1
+        else
+          out := out.push cs[flexPos[j]!]!; j := j + 1
+      byHash := byHash.insert h out
+    return (byHash, flexPos.map (cs[·]!))
 
 /-- Candidate clauses for a call whose first argument has key `k`, in clause order. Nothing is
 built here: the array was prepared when the clauses were added. -/
@@ -281,9 +332,15 @@ arguments are all compatible with the call's, in clause order. -/
 def select (db : PredDB) (deref : Term → Term) (args : Array Term) (k : Key) : Array Clause :=
   if db.spec.isEmpty then db.candidates k
   else
-    -- start from the first-argument bucket when the first argument is indexed
-    let base := if db.spec[0]! ≥ 1 then db.candidates k else db.clauses
     let ghs := indexHashes deref db.spec args
+    -- start from the bucket of the first indexed argument when the call's is rigid enough to
+    -- hash, else from the first-argument bucket when the first argument is indexed
+    let base := match db.hpos with
+      | some p =>
+        let gh := ghs[p]!
+        if gh != 0 then db.byHash.findD gh db.hflex
+        else if db.spec[0]! ≥ 1 then db.candidates k else db.clauses
+      | none => if db.spec[0]! ≥ 1 then db.candidates k else db.clauses
     base.filter fun c => Id.run do
       for i in [0:db.spec.size] do
         let n := db.spec[i]!

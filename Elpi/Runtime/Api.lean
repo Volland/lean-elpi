@@ -359,7 +359,7 @@ def CompiledProgram.prepareTm (p : CompiledProgram) (t : STm) (fuel : Nat := def
     if n != "_" && !n.startsWith "_" then names := names.push (n, u)
   let g := Machine.rename vars 0 goal
   return { machine := { goals := [{ goal := g, depth := 0, locals := {}, cutTo := 0 }]
-                        store, fuel }
+                        store, fuel, gcBase := some store.nextVar, gcNext := store.nextVar + gcMinGap }
            syms := ls.syms
            names }
 
@@ -378,7 +378,8 @@ def CompiledProgram.prepareRaw (p : CompiledProgram) (vars : List String)
     store := s'
     vs := vs.push (.uvar u #[])
     names := names.push (n, u)
-  return { machine := { goals := [{ goal := mk vs, depth := 0, locals := {}, cutTo := 0 }], store, fuel }
+  return { machine := { goals := [{ goal := mk vs, depth := 0, locals := {}, cutTo := 0 }], store, fuel,
+                        gcBase := some store.nextVar, gcNext := store.nextVar + gcMinGap }
            syms := p.syms, names }
 
 /-- Parse, typecheck and lower a query; returns the initial machine. -/

@@ -82,6 +82,17 @@ The binding of unification variables SHALL be held in a store that behaves as a 
 - **WHEN** a query creates 100000 variables and then backtracks through 2000 alternatives
 - **THEN** each alternative starts from exactly the bindings it had when its choice point was created
 
+### Requirement: Store compaction
+A query run through the runtime library SHALL NOT keep unification variables that no goal can reach any longer: when many variables were created since the newest choice point, the engine SHALL renumber the ones the goals still reach and drop the others with the terms bound to them. Compaction SHALL NOT change which solutions a query has, their order, or what backtracking restores, and SHALL leave the query's own variables and every variable older than the newest choice point in place. It MAY be skipped while constraints are suspended, while a hypothesis mentions a variable it would move, and in machines built directly by a host that did not ask for it.
+
+#### Scenario: A long deterministic run keeps its store small
+- **WHEN** a deterministic loop that builds and measures a ten-element list at each of 100000 iterations runs as a query
+- **THEN** the store at the end holds fewer than a million variables, while the same machine without compaction holds several million
+
+#### Scenario: Compaction under a choice point keeps the answers
+- **WHEN** the query `pick X [1, 2, 3], loop 50000, X >= 2, mk 5 L` runs, where `pick` leaves a choice point and `loop` creates hundreds of thousands of variables
+- **THEN** its solutions and their order are the same as without compaction
+
 ### Requirement: Abstract machine
 The engine SHALL execute programs on an explicit abstract machine whose goal stack, choice-point stack and cut barriers are heap data, so that the depth of ELPI recursion is not bounded by the native call stack. Every run SHALL take a fuel budget counting resolution steps; when the fuel is exhausted the run SHALL stop with a distinguishable resource error, not with failure. Solutions SHALL be returned as a lazy stream: the machine SHALL compute the next solution only when it is demanded and SHALL resume from the saved choice points.
 
@@ -227,6 +238,10 @@ A `pred` declaration MAY be preceded by `:index (d1 … dn)`, where `di` is a nu
 #### Scenario: A later argument can be the only one indexed
 - **WHEN** the program `:index (_ 1)  pred r i:int, i:int.  r A 1.  r A 2.  r A 3.` is loaded and `r 5 2` and `r 5 4` are solved
 - **THEN** `r 5 2` succeeds and `r 5 4` fails
+
+#### Scenario: Clauses with a variable in the indexed argument keep their place
+- **WHEN** the program `:index (_ 1)  pred t o:int, i:int.  t 10 1.  t 20 X.  t 30 2.  t 40 1.  t 50 _.` is loaded and `t N 1` is solved for all solutions, and the same clauses are given as hypotheses
+- **THEN** the answers are `N = 10`, `N = 20`, `N = 40` and `N = 50`, in that order, in both cases
 
 ### Requirement: Fresh integers
 The builtin `new_int N` SHALL unify `N` with the next value of a counter. The counter SHALL start at 0 for each query, so the first `new_int` gives 1, and SHALL increase by one at each call. Backtracking SHALL NOT reset the counter, and the counter SHALL keep the calls made inside `findall`. ELPI 1.18 defines `new_int`, and the oracle's answers are the reference. The builtin `reset_new_int N` (from upstream v4.0.0) SHALL set the counter to `N`, so the next `new_int` gives `N + 1`.

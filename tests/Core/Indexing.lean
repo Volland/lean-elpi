@@ -27,3 +27,14 @@ open Elpi TestUtil
   let p ← load ":index (_ 1)\npred r i:int, i:int.\nr A 1.\nr A 2.\nr A 3.\n"
   check ((← sols p "r 5 2").length == 1) "r 5 2 succeeds"
   check ((← sols p "r 5 4").isEmpty) "r 5 4 fails"
+
+-- @tg: verifies:: [[openspec:elpi-core-engine#Deep and multi-argument indexing#Clauses with a variable in the indexed argument keep their place]]
+#eval show IO Unit from do
+  let clauses := ["t 10 1", "t 20 X", "t 30 2", "t 40 1", "t 50 _"]
+  let want := ["N = 10", "N = 20", "N = 40", "N = 50"]
+  let p ← load (":index (_ 1)\npred t o:int, i:int.\n" ++ "\n".intercalate (clauses.map (· ++ ".")))
+  expectEq (← sols p "t N 1") want "program clauses, bucketed by the indexed argument"
+  let h ← load ":index (_ 1)\npred t o:int, i:int.\n"
+  -- as hypotheses, a named variable would be the query's own: use blanks
+  let hyps := clauses.map fun c => c.replace "X" "_"
+  expectEq (← sols h s!"[{", ".intercalate hyps}] => t N 1") want "hypotheses, bucketed the same way"

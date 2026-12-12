@@ -98,3 +98,12 @@ Follows a review of upstream ELPI at v4.1.1 (December 2026). Depends on [[change
 
 - status:: applied
 - date:: 2026-12-12
+
+## optimize-memory
+
+Store compaction, a smaller store per variable, allocation-free failed attempts, and hash buckets for `:index` predicates and their hypotheses: peak memory falls 10 to 94%, `index2` and `dt` run twice as fast.
+
+Measured on the benchmark harness's programs ([[components#Benchmark harness]]); no answer changes, checked against the oracle and the upstream suite. Capability: `elpi-core-engine` (requirement *Store compaction*, scenario *Clauses with a variable in the indexed argument keep their place*). Files: `Elpi/Core/Compact.lean`, `Elpi/Core/Store.lean`, `Elpi/Core/Index.lean`, `Elpi/Core/Machine.lean`, `tests/Core/Compact.lean`.
+
+- status:: applied
+- date:: 2026-12-12
