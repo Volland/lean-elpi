@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.4.4 — 2026-12-12
+
+What Metastrudel's reasoner needs from the host API (OpenSpec change `add-host-api`, requirement "Host predicates in sliced runs").
+
+### Added
+- `Host.declareHost p name sigSrc`: declare a host predicate on a compiled program, through `Elpi.Host` (it was `CompiledProgram.declareHost`, in `Elpi.Runtime.Api`).
+- `Host.HostFn` and `Host.runSliceIO fn q n`: run at most `n` steps of a query in `IO` and return the slice with the fuel it used (the total over a run does not depend on the slice size), answering calls to declared host predicates with a Lean function. A call is one resolution step; no row fails the call; an error ends the run with an error that names the predicate. For a `HostFn` that is a function of its arguments, slices of any size give the same solutions in the same order as one run. `Host.solveSlicedIO` runs every solution; `Host.ResultTerm.toTermIn` turns a host value into a term over fixed symbols.
+- `Elpi.Host.LF`: `Host.lfLoad name src hostFams` loads an LF signature and declares judgment families as host judgments; `Host.lfSolveIO fn lp goal fuel` solves an LF goal for its first answer under the signature's strategy and returns the proof term, the goal's bindings, the fuel used and the host atoms the proof used (`lf.leaf fam [args]`). Proof terms with binders come back with `ResultTerm.lam` for each λ.
+- `tests/Host/HostPreds.lean`, `tests/Host/LF.lean`.
+
+### Changed
+- `Host.Query` carries `ioEnv` and `hostPreds` beside `env`, so a query can run in `IO`. Code that builds a `Query` by hand (not through `buildGoal` or `parseGoal`) must add them.
+
 ## 0.4.3 — 2026-12-04
 
 What Metastrudel's query codec needs from the host API (OpenSpec change `add-host-api`, requirements "Parse-only clause AST" and "Printed clause AST").

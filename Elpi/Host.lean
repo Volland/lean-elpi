@@ -215,6 +215,11 @@ structure Query where
   syms : Symbols
   names : Array (String × UVarId)
   machine : Machine Unit
+  /-- The environment of runs that may do IO, which is what `runSliceIO` extends with the
+  program's host predicates. -/
+  ioEnv : Env IO
+  /-- The host predicates the program declared with `declareHost`. -/
+  hostPreds : List BuiltinSig := []
 
 /-- A goal argument as surface syntax that never passes through the parser. -/
 partial def ResultTerm.toSTm (pos : Pos) : ResultTerm → Except String STm
@@ -262,7 +267,8 @@ def buildGoal (p : CompiledProgram) (pred : String) (args : Array GoalArg)
   | .error [] => throw (.argument pred 0 "ill-typed goal")
   | .ok _ => pure ()
   let prep ← p.prepareTm goal fuel |>.mapError .engine
-  return { env := p.env Id prep.syms, syms := prep.syms, names := prep.names, machine := prep.machine }
+  return { env := p.env Id prep.syms, syms := prep.syms, names := prep.names, machine := prep.machine,
+           ioEnv := p.env IO prep.syms, hostPreds := p.hostPreds }
 
 /-- Parse a goal written as text, such as a debug query typed by a user, against the program.
 Its named variables (not `_` or `_X`) are the outputs. Parse and type errors are located in unit
@@ -277,7 +283,8 @@ def parseGoal (p : CompiledProgram) (text : String) (fuel : Nat := defaultFuel) 
   | .error es => throw (.located (es.map fun e => Diagnostic.ofPos e.pos e.msg))
   | .ok _ => pure ()
   let prep ← p.prepareTm t fuel |>.mapError .engine
-  return { env := p.env Id prep.syms, syms := prep.syms, names := prep.names, machine := prep.machine }
+  return { env := p.env Id prep.syms, syms := prep.syms, names := prep.names, machine := prep.machine,
+           ioEnv := p.env IO prep.syms, hostPreds := p.hostPreds }
 
 /-! ### Structured solutions and fuel slices -/
 
@@ -321,6 +328,28 @@ inductive Slice where
 @[inline] private def unslice (M : Machine Unit) : Machine Unit :=
   { M with fuel := M.totalFuel, reserve := 0 }
 
+/-- The slice a run's outcome stands for: the query that resumes it keeps the machine the run
+handed back, with the slice's leftover fuel returned to the budget. It takes the parts of the
+query, not the query, so that the caller holds no second reference to the machine while it runs
+(the store is then updated in place). -/
+private def sliceOf (env : Env Id) (syms : Symbols) (names : Array (String × UVarId))
+    (ioEnv : Env IO) (hostPreds : List BuiltinSig) : Step Unit → Slice
+  | .yield sol M' =>
+    let bindings := names.map fun (nm, u) => (nm, ResultTerm.ofTerm syms (sol.store.zonk (.uvar u #[]) 0))
+    let cs := if sol.constraints.isEmpty then [] else (mkSolution syms names sol).constraintLines
+    .solution bindings cs ⟨env, syms, names, unslice M', ioEnv, hostPreds⟩
+  | .paused M' => .paused ⟨env, syms, names, unslice M', ioEnv, hostPreds⟩
+  | .exhausted .. => .exhausted
+  | .outOfFuel => .error .outOfFuel
+  | .error e => .error e
+
+/-- The fuel a slice used, out of the `f` steps it was granted from the `total` the query had
+(an exhausted search reports the total fuel it has left). -/
+private def usedOf (total f : Nat) : Step Unit → Nat
+  | .yield _ M' => f - M'.fuel
+  | .exhausted _ left => total - left
+  | .paused _ | .outOfFuel | .error _ => f
+
 /-- Run at most `n` resolution steps of the query, out of its remaining budget. Slices of any
 size give the same solutions in the same order as one run with the whole budget; running out
 of the budget itself is `error outOfFuel`. A nested `findall` finishes inside the slice that
@@ -330,18 +359,96 @@ Pass the query on without keeping another reference to it, so the store stays un
 and is updated in place. -/
 -- @tg: implements:: [[openspec:elpi-host-api#Resumable fuel slices]]
 def runSlice (q : Query) (n : Nat) : Slice :=
-  let ⟨env, syms, names, M⟩ := q
+  let ⟨env, syms, names, M, ioEnv, hostPreds⟩ := q
   let total := M.totalFuel
   let f := min n total
-  match Id.run (runLoop env { M with fuel := f, reserve := total - f }) with
-  | .yield sol M' =>
-    let bindings := names.map fun (nm, u) => (nm, ResultTerm.ofTerm syms (sol.store.zonk (.uvar u #[]) 0))
-    let cs := if sol.constraints.isEmpty then [] else (mkSolution syms names sol).constraintLines
-    .solution bindings cs ⟨env, syms, names, unslice M'⟩
-  | .paused M' => .paused ⟨env, syms, names, unslice M'⟩
-  | .exhausted .. => .exhausted
-  | .outOfFuel => .error .outOfFuel
-  | .error e => .error e
+  sliceOf env syms names ioEnv hostPreds (Id.run (runLoop env { M with fuel := f, reserve := total - f }))
+
+/-! ### Host predicates in sliced runs -/
+
+/-- Declare the host predicate `name` on a program: its signature (`sigSrc`, which may also
+declare the kinds and types it mentions) is type-checked into the program, and a call to it is
+answered by the `HostFn` that `runSliceIO` is given. The program may already declare `name`
+(so its clauses can call it) but must not define clauses for it, and `name` must not be an
+existing predicate or builtin. -/
+-- @tg: implements:: [[openspec:elpi-host-api#Host predicates in sliced runs]]
+def declareHost (p : CompiledProgram) (name sigSrc : String) : Except Error CompiledProgram :=
+  p.declareHost name sigSrc |>.mapError .engine
+
+/-- A host predicate's implementation: the predicate's name and all its arguments, as the
+engine sees them when the call is made (an output argument not yet bound is `.unbound`), to
+the rows it answers, each holding one value per output argument in order (mode `o`), or an
+error message. No row means the call fails; an error ends the run with
+`ElpiError` naming the predicate. A `HostFn` must be a function of its arguments and of state
+that does not change during the run: a slice size then changes neither answers nor order. -/
+abbrev HostFn := String → Array ResultTerm → IO (Except String (Array (Array ResultTerm)))
+
+/-- A host answer as an engine term when the symbols are fixed, as during a run: a constant
+must be known to the program, and every constant a host signature declares is. -/
+partial def ResultTerm.toTermIn (syms : Symbols) : ResultTerm → Except String Term
+  | .const n => match syms.find? n with
+    | some c => .ok (.const c)
+    | none => .error s!"unknown constant '{n}'"
+  | .app h args => do
+    let some c := syms.find? h | throw s!"unknown constant '{h}'"
+    return Term.mkApp (.const c) (← args.mapM (toTermIn syms))
+  | .int i => encodeInt i
+  | .float b => .ok (.lit (.float (Float.ofBits b)))
+  | .str s => .ok (.lit (.str s))
+  | .list xs => do
+    let items ← xs.mapM (toTermIn syms)
+    return items.foldr (fun x acc => Term.mkApp (.const cCons) #[x, acc]) (.const cNil)
+  | .unbound => .error "an unbound variable is not a host value"
+  | .lam => .error "a λ-abstraction is not a host value"
+  | .opaque t _ => .error s!"opaque host data ({t}) is not a host value"
+
+/-- The `Builtin IO` that answers the host predicate `sig` through `fn`. -/
+private def hostBuiltin (fn : HostFn) (sig : BuiltinSig) : Builtin IO :=
+  { sig
+    run := fun c args => do
+      let isOut (i : Nat) := sig.modes.getD i Mode.o == Mode.o
+      let nOut := (List.range args.size).countP isOut
+      let given := args.map fun a => ResultTerm.ofTerm c.syms (c.store.zonk a c.depth)
+      match ← fn sig.name given with
+      | .error msg => return .error s!"host predicate '{sig.name}': {msg}"
+      | .ok rows =>
+        let mut full : Array (Array Term) := #[]
+        for r in rows do
+          unless r.size == nOut do
+            return .error s!"host predicate '{sig.name}': a row has {r.size} values, expected {nOut} (one per output argument)"
+          match r.mapM (ResultTerm.toTermIn c.syms) with
+          | .error msg => return .error s!"host predicate '{sig.name}': {msg}"
+          | .ok outs =>
+            let mut k := 0
+            let mut row : Array Term := #[]
+            for i in [0:args.size] do
+              if isOut i then
+                row := row.push outs[k]!
+                k := k + 1
+              else row := row.push args[i]!
+            full := full.push row
+        if full.isEmpty then return .fail
+        return .alts c.store (LazyList.ofList full.toList) }
+
+/-- `runSlice` for a program with host predicates: run at most `n` resolution steps of the
+query, answering a call to a declared host predicate with `fn`. A call to a host predicate is
+one resolution step, whatever `fn` does. Slices of any size give the same solutions in the
+same order as one run with the whole budget, provided `fn` is a function of its arguments
+(see `HostFn`). A query of a program that declared no host predicate gives what `runSlice`
+gives. The slice's fuel used comes with it: all of `n` (or what was left) when the slice
+paused, the steps up to the solution or to the end of the search otherwise; the fuel used by
+all the slices of a run is the same for any slice size. -/
+-- @tg: implements:: [[openspec:elpi-host-api#Host predicates in sliced runs]]
+def runSliceIO (fn : HostFn) (q : Query) (n : Nat) : IO (Slice × Nat) := do
+  let ⟨env, syms, names, M, ioEnv, hostPreds⟩ := q
+  let total := M.totalFuel
+  let f := min n total
+  let builtins := hostPreds.foldl (init := ioEnv.builtins) fun m sig =>
+    match syms.find? sig.name with
+    | some c => m.insert c.idx (hostBuiltin fn sig)
+    | none => m
+  let r ← runLoop { ioEnv with builtins } { M with fuel := f, reserve := total - f }
+  return (sliceOf env syms names ioEnv hostPreds r, usedOf total f r)
 
 /-- Every solution of a query, running it in slices of `n` steps; stops at the first error. -/
 partial def solveSliced (q : Query) (n : Nat) (limit : Nat := 1000000) :
@@ -356,6 +463,21 @@ where
     | .paused q' => go q' acc
     | .exhausted => .ok acc
     | .error e => .error e
+
+/-- `solveSliced` with host predicates: every solution of a query, in slices of `n` steps, host
+predicates answered by `fn`; stops at the first error. -/
+partial def solveSlicedIO (fn : HostFn) (q : Query) (n : Nat) (limit : Nat := 1000000) :
+    IO (Except ElpiError (Array (Array (String × ResultTerm)))) :=
+  go q #[]
+where
+  go (q : Query) (acc : Array (Array (String × ResultTerm))) :
+      IO (Except ElpiError (Array (Array (String × ResultTerm)))) := do
+    if acc.size ≥ limit then return .ok acc
+    match (← runSliceIO fn q n).1 with
+    | .solution bs _ q' => go q' (acc.push bs)
+    | .paused q' => go q' acc
+    | .exhausted => return .ok acc
+    | .error e => return .error e
 
 /-! ### Bulk facts -/
 

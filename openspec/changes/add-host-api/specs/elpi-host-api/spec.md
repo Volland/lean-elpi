@@ -132,3 +132,35 @@ LeanElpi SHALL print terms, goals, clauses and programs of the public clause AST
 #### Scenario: Printed clauses parse back
 - **WHEN** clauses with lists, strings with escapes, floats, every operator, `pi`, `sigma`, `=>` and cut are printed and parsed again
 - **THEN** each clause is the same as before, and printing again gives the same text
+
+### Requirement: Host predicates in sliced runs
+LeanElpi SHALL let a host declare a predicate on a compiled program (`Host.declareHost`, from signature text that may also declare the kinds and types it mentions) and answer its calls in a resumable fuel slice with a Lean function in `IO` (`Host.HostFn`, run by `Host.runSliceIO`), through `Elpi.Host` alone. A `HostFn` SHALL receive the predicate's name and all its arguments as `ResultTerm`s (an output not yet bound is `.unbound`) and SHALL answer rows with one value per output argument, an error message, or no row. No row SHALL fail the call, and an error SHALL end the run with an error that names the predicate and carries the message; it SHALL NOT act as zero rows. A call to a host predicate SHALL be one resolution step. For a `HostFn` that is a function of its arguments and of state that does not change during the run, slices of any size SHALL give the same solutions in the same order and the same ending as one run with the whole budget. A program that declared no host predicate SHALL run as `Host.runSlice` runs it.
+
+#### Scenario: Slices equal one run with host predicates
+- **GIVEN** `edge i:int, o:int` declared as a host predicate answering `A+1` and `A+2` for `A < 30`, and `reach` defined by clauses over `edge`
+- **WHEN** `reach 1 X` is run in slices of 1, 2, 7, 100 and 4096 steps and in one run
+- **THEN** every run gives the same solutions in the same order and ends by exhaustion
+
+#### Scenario: Host error is not zero rows
+- **WHEN** the `HostFn` answers an error message for a call
+- **THEN** the run ends with an error that names the predicate and the message, and no solution follows
+
+#### Scenario: Rows are checked
+- **WHEN** a row has a different number of values than the predicate has output arguments, or names a constant the program does not know
+- **THEN** the run ends with an error naming the predicate
+
+#### Scenario: Declaring over an existing predicate
+- **WHEN** a program that defines `r` by clauses declares a host predicate `r`
+- **THEN** the declaration is refused
+
+### Requirement: LF solves with host judgments
+LeanElpi SHALL load an LF signature through `Elpi.Host.LF` (`Host.lfLoad`), let the host declare judgment families with no constants of their own as host judgments, answered by a function (`Host.LFHostFn`), and solve an LF goal for its first answer (`Host.lfSolveIO`) with the signature's search strategy and a fuel budget. The answer SHALL carry the proof term, the goal's bindings, the fuel used and the host atoms the proof used (its leaves): the proof of a host atom is `lf.leaf fam [args]`, and the leaves are the `lf.leaf` subterms of the proof term, in the order they occur, each once. A host error SHALL end the solve with an error that names the judgment.
+
+#### Scenario: Proof with its leaves
+- **GIVEN** a signature declaring `reach` over the host judgment `link`, and a host function answering `link a b` and `link b c`
+- **WHEN** `reach a c` is solved
+- **THEN** the answer has a proof term and the two `link` atoms as leaves
+
+#### Scenario: A host judgment with constants is refused
+- **WHEN** a family that has constants of its own is declared a host judgment
+- **THEN** loading fails with an error naming the family
