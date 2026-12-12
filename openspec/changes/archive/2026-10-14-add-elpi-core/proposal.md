@@ -35,7 +35,7 @@ None. This is the first change; no capability exists in `openspec/specs/` yet.
 
 **Milestone:** M1. Depends on no earlier change; `add-elpi-constraints` (M2), `add-lean-integration` (M3) and `add-elpi-lf` build on it.
 
-**Motivating decisions** (tg.md): [[decisions#Native Lean engine]], [[decisions#ELPI 1.18 dialect]], [[decisions#Persistent store]], [[decisions#Explicit abstract machine]], [[decisions#Tiered solver API]], [[decisions#Monad-generic core and packaging]], [[decisions#Staged language surface]], [[decisions#Clean-room Apache license]], [[decisions#Specs before code]].
+**Motivating decisions** (tg.md): [[decisions#Native Lean engine]], [[decisions#ELPI 1.18 dialect]], [[decisions#Persistent store]], [[decisions#Explicit abstract machine]], [[decisions#Tiered solver API]], [[decisions#Monad-generic core and packaging]], [[decisions#Staged language surface]], [[decisions#Port inspired by the OCaml ELPI]], [[decisions#Specs before code]].
 
 **Constraints honoured:** [[constraints#Oracle is ELPI 1.18]], [[constraints#Upstream ELPI is LGPL]], [[constraints#Lean toolchain 4.35]], [[constraints#Pattern unification is decidable]], [[constraints#MetaM is not callable from C]].
 

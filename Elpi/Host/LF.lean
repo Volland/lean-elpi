@@ -133,7 +133,7 @@ partial def lfSolveIO (fn : LFHostFn) (lp : LFProgram) (goal : String) (fuel : N
                   (n, ResultTerm.ofTerm prep.syms (st.zonk (.uvar u #[]) 0))
                 used := fuel - M'.totalFuel })
           else loop M'
-        | .exhausted cutoff left =>
+        | .exhausted cutoff left _ =>
           match strategy.next? cutoff with
           | some s' => go s' { M0 with fuel := left, reserve := 0 }
           | none => return .ok none

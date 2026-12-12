@@ -49,6 +49,8 @@ structure Store where
   /-- Print names (`X0`, `X1`, …) handed out so far to unassigned variables. -/
   names   : Lean.PersistentHashMap UVarId Nat := {}
   nameCount : Nat := 0
+  /-- The last value `new_int` gave in this query. Backtracking does not undo it. -/
+  newInt : Nat := 0
   deriving Inhabited
 
 namespace Store
@@ -111,7 +113,8 @@ def undo (cur : Store) (m : Store) : Store :=
   let trail := cur.trail
   -- `cur` is dead from here on, so the arrays are unshared whenever `cur` was
   let (assign, trail) := undoTrail assign trail m.trailMark
-  { m with assign := assign.shrink m.nextVar, info := info.shrink m.nextVar, trail }
+  -- the `new_int` counter only grows, as in the oracle
+  { m with assign := assign.shrink m.nextVar, info := info.shrink m.nextVar, trail, newInt := cur.newInt }
 
 /-- An attempt that began with `checkpoint` `m` succeeded without leaving a choice point:
 drop its trail entries except those an enclosing choice point (floor `m.floor`) still needs. -/

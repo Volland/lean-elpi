@@ -20,3 +20,15 @@ open Elpi TestUtil
     let (code, out, _) ← runCli #["-test", (dir / "t.elpi").toString]
     expectEq code 0 "exit status"
     expectEq out "hello\n" "standard output"
+
+-- @tg: verifies:: [[openspec:elpi-cli#Parse a single clause#A clause is printed back]]
+#eval show IO Unit from do
+  let (code, out, err) ← runCli #["-parse-clause"] (stdin := "p X :- q X, X != 1.\n")
+  expectEq code 0 s!"exit status ({err})"
+  expectEq out "p X :- q X, X != 1.\n" "the clause printed back"
+
+-- @tg: verifies:: [[openspec:elpi-cli#Parse a single clause#A syntax error is reported]]
+#eval show IO Unit from do
+  let (code, _, err) ← runCli #["-parse-clause"] (stdin := "p X :- .\n")
+  check (code != 0) "a syntax error gives a non-zero exit status"
+  check (hasSub err "1:7") s!"the error has a line and column: {err}"

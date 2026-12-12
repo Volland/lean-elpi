@@ -46,6 +46,21 @@ WORKLOADS = [
 ]
 OWN = ROOT / "tests" / "bench" / "programs"
 
+def versions():
+    """The versions a result depends on, recorded next to it."""
+    def out(cmd):
+        try:
+            return subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT).stdout.strip()
+        except OSError:
+            return ""
+    lake = (ROOT / "lakefile.lean").read_text()
+    m = re.search(r'version := v!"([^"]*)"', lake)
+    return {"lean_elpi": m.group(1) if m else "",
+            "commit": out(["git", "rev-parse", "--short", "HEAD"]),
+            "lean": (ROOT / "lean-toolchain").read_text().strip(),
+            "ocaml": out(["ocamlfind", "ocamlopt", "-version"]) or out(["ocaml", "-vnum"]),
+            "python": platform.python_version()}
+
 def timed(cmd, cwd, timeout):
     """Run cmd; return (seconds, peak RSS bytes, exit code or 'timeout')."""
     t0 = time.perf_counter()
@@ -106,7 +121,7 @@ def main():
                     subprocess.run([f"{tj}/{tool}", mod], cwd=work, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     meta = {"machine": platform.platform(), "cpu": subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip() or platform.processor(),
             "elpi": subprocess.run([elpi, "-version"], capture_output=True, text=True).stdout.strip(),
-            "runs": a.runs, "timeout": a.timeout, "date": time.strftime("%Y-%m-%d")}
+            "runs": a.runs, "timeout": a.timeout, "date": time.strftime("%Y-%m-%d"), **versions()}
     # startup floor: the cost of loading the engine and running a trivial `main`
     (work / "empty.elpi").write_text("main.\n")
     results = {"meta": meta, "workloads": {}}

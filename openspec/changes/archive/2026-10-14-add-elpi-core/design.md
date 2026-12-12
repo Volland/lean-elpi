@@ -3,7 +3,7 @@
 LeanElpi is greenfield: the repository has the knowledge graph (`tg.md/`), the OpenSpec setup and no engine code. See `proposal.md` (Why) for the motivation. This design fixes how milestone M1 builds the engine core and its three delivery forms (runtime library, CLI, compiled executables), within these constraints:
 
 - The engine must reproduce ELPI 1.18 answers and answer order, checked black-box against the installed binary ([[constraints#Oracle is ELPI 1.18]], [[glossary#Oracle]]).
-- Upstream ELPI is LGPL-2.1, so the implementation is clean-room: behaviour is taken from documentation, published papers and oracle runs, never from upstream sources ([[constraints#Upstream ELPI is LGPL]], [[decisions#Clean-room Apache license]]).
+- Upstream ELPI is LGPL-2.1, so the implementation is clean-room: behaviour is taken from documentation, published papers and oracle runs, never from upstream sources ([[constraints#Upstream ELPI is LGPL]], [[decisions#Port inspired by the OCaml ELPI]]).
 - Lean 4.35.0, no Mathlib ([[constraints#Lean toolchain 4.35]]). Everything this design needs (`Lean.PersistentHashMap`, `Lean.PersistentArray`, `Thunk`, `include_str`, `Std.HashMap`) is in core.
 - Higher-order unification is undecidable in general, but Miller's pattern fragment is decidable with most general unifiers ([[constraints#CIC unification is undecidable]], [[constraints#Pattern unification is decidable]], [[glossary#Pattern fragment]]).
 - MetaM cannot be called from compiled C or from a pure context, so the core must not depend on it ([[constraints#MetaM is not callable from C]]).
@@ -31,7 +31,7 @@ The components introduced here are described in [[architecture#Module map]] and 
 
 ### D1. Native Lean engine, oracle-checked, clean-room
 
-Records [[decisions#Native Lean engine]], [[decisions#ELPI 1.18 dialect]] and [[decisions#Clean-room Apache license]]. The engine is written from scratch in Lean; the opam `elpi` 1.18.x binary is a test-only dependency used by the [[components#Conformance harness]].
+Records [[decisions#Native Lean engine]], [[decisions#ELPI 1.18 dialect]] and [[decisions#Port inspired by the OCaml ELPI]]. The engine is written from scratch in Lean; the opam `elpi` 1.18.x binary is a test-only dependency used by the [[components#Conformance harness]].
 
 Rejected: [[alternatives#OCaml FFI engine]] (two runtimes and GCs in one process, MetaM unreachable from OCaml callbacks), [[alternatives#Out-of-process engine]] (no shared terms, every builtin call becomes IPC), [[alternatives#Porting upstream under LGPL]] (license incompatible with Apache-2.0), [[alternatives#ELPI 2.x dialect]] (the installed oracle is 1.18).
 

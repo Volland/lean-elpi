@@ -1,7 +1,7 @@
 <div class="home">
 <section class="hero">
 <h1>λProlog, natively in Lean 4</h1>
-<p class="lead">LeanElpi is a clean-room Lean 4 implementation of ELPI, the extended λProlog. Write logic programs over higher-order terms, run them from the command line or inside Lean, and have the Lean kernel check the proofs they find.</p>
+<p class="lead">LeanElpi is a Lean 4 port of ELPI, the extended λProlog, inspired by the OCaml ELPI of Claudio Sacerdoti Coen and Enrico Tassi. Write logic programs over higher-order terms, run them from the command line or inside Lean, and have the Lean kernel check the proofs they find.</p>
 <div class="btns">
 <a class="btn" href="{{BASE}}/book/getting-started/">Get started</a>
 <a class="btn alt" href="{{BASE}}/book/">Read the book</a>
@@ -80,6 +80,11 @@ of (lam F) (arr A B) :- pi x\ of x A =&gt; of (F x) B.</code></pre>
 
 p = Program("pred n o:int.\nn 1.\nn 2.")
 [s["X"] for s in p.solve("n X")]     # ['1', '2']</code></pre>
+</section>
+
+<section>
+<h2>Standing on ELPI's shoulders</h2>
+<p>LeanElpi would not exist without <a href="https://github.com/LPCIC/elpi">ELPI</a>, the Embeddable λProlog Interpreter by <strong>Claudio Sacerdoti Coen</strong> and <strong>Enrico Tassi</strong>, with Cvetan Dunchev, Ferruccio Guidi, Marco Maggesi and Davide Fissore. LeanElpi follows ELPI's language, borrowed the designs of its runtime, runs its test programs, and uses ELPI 1.18.2 as the oracle that decides what a program means. It is a port inspired by their work, not a clean-room implementation. <a href="{{BASE}}/credits/">Credits and the exact versions</a>.</p>
 </section>
 
 <section>

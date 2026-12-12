@@ -128,7 +128,8 @@ partial def expandAbbrev (sig : Signature) (t : STy) (vars : Array String)
         if ar != args'.size && n != "variadic" then
           throw { pos := p, msg := s!"type constructor '{n}' expects {ar} arguments but is applied to {args'.size}" }
         return (.con n args'.toList, vars)
-      | none => throw { pos := p, msg := s!"unknown type '{n}'" }
+      -- as in the oracle, a type constructor needs no `kind` declaration
+      | none => return (.con n args'.toList, vars)
 
 /-- Number of arrows in a kind declaration `type -> type -> type`. -/
 partial def kindArity : STy → Nat
@@ -169,6 +170,80 @@ def checkSignature (sig : Signature) : Decl → Except TypeError Signature
       modes := sig.modes.insert name (args.map (·.1)).toArray,
       indexes := if index.isEmpty then sig.indexes else sig.indexes.insert name index.toArray }
   | _ => return sig
+
+/-- Register the declarations of one load: every `kind` and `typeabbrev` first, then the
+`type` and `pred` declarations in order, so a type may be used before its `kind`, as the
+oracle allows. -/
+-- @tg: implements:: [[openspec:elpi-typechecker#Declarations in any order]]
+def checkSignatures (sig : Signature) (ds : List Decl) : Except TypeError Signature := do
+  let early (d : Decl) : Bool := match d with
+    | .kind .. | .typeabbrev .. => true
+    | _ => false
+  let sig ← (ds.filter early).foldlM checkSignature sig
+  (ds.filter (!early ·)).foldlM checkSignature sig
+
+/-! ### Automatic spilling -/
+
+/-- For a declared predicate: for each parameter, whether its type is a function type. -/
+def predParams (sig : Signature) (n : String) : Option (Array Bool) := do
+  let sc ← sig.consts[n]?
+  let rec go : Ty → Array Bool → Option (Array Bool)
+    | .arrow a b, acc => go b (acc.push (match a with | .arrow .. => true | _ => false))
+    | .con "prop" [], acc => some acc
+    | _, _ => none
+  go sc.ty #[]
+
+/-- For any declared constant: for each parameter, whether its type is a function type. -/
+def constParams (sig : Signature) (n : String) : Array Bool :=
+  match sig.consts[n]? with
+  | none => #[]
+  | some sc =>
+    let rec go : Ty → Array Bool → Array Bool
+      | .arrow a b, acc => go b (acc.push (match a with | .arrow .. => true | _ => false))
+      | _, acc => acc
+    go sc.ty #[]
+
+/-- `:autospill`: wrap in `{…}` every call to a declared predicate that misses exactly its last
+argument and stands as an argument whose declared type is not a function type. Goals and
+partial applications passed to higher-order parameters are left alone. -/
+-- @tg: implements:: [[openspec:elpi-core-engine#Automatic spilling]]
+partial def autospill (sig : Signature) (c : STm) : STm :=
+  clause [] c
+where
+  underApplied (bound : List String) : STm → Bool
+    | .const f _ => !bound.contains f && (predParams sig f).any (·.size == 1)
+    | .app (.const f _) as _ => !bound.contains f && (predParams sig f).any (·.size == as.length + 1)
+    | _ => false
+  /-- Rewrite the arguments of an application headed by `f`. -/
+  args (bound : List String) (f : STm) (as : List STm) : List STm :=
+    let ps : Array Bool := match f with
+      | .const n _ => if bound.contains n then #[] else constParams sig n
+      | _ => #[]
+    as.zipIdx.map fun (a, i) =>
+      let a' := term bound a
+      -- an argument of unknown type (no declaration) is not a function type either
+      if !(ps[i]?.getD false) && underApplied bound a' then .spill a' a'.pos else a'
+  term (bound : List String) : STm → STm
+    | .app f as p => .app f (args bound f as) p
+    | .lam x b p => .lam x (term (x :: bound) b) p
+    | t => t
+  atomic (bound : List String) : STm → STm
+    | .app f as p => .app f (args bound f as) p
+    | t => t
+  goal (bound : List String) : STm → STm
+    | .app (.const c cp) [a, b] p =>
+      if c == "," || c == ";" || c == "->" then .app (.const c cp) [goal bound a, goal bound b] p
+      else if c == "=>" then .app (.const c cp) [clause bound a, goal bound b] p
+      else atomic bound (.app (.const c cp) [a, b] p)
+    | .app (.const c cp) [.lam x b lp] p =>
+      if c == "pi" || c == "sigma" then .app (.const c cp) [.lam x (goal (x :: bound) b) lp] p
+      else atomic bound (.app (.const c cp) [.lam x b lp] p)
+    | .app (.const "not" cp) [a] p => .app (.const "not" cp) [goal bound a] p
+    | g => atomic bound g
+  clause (bound : List String) : STm → STm
+    | .app (.const ":-" cp) [h, b] p => .app (.const ":-" cp) [atomic bound h, goal bound b] p
+    | .app (.const "pi" cp) [.lam x b lp] p => .app (.const "pi" cp) [.lam x (clause (x :: bound) b) lp] p
+    | h => atomic bound h
 
 /-! ### Inference -/
 

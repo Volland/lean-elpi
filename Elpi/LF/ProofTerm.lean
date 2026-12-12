@@ -234,7 +234,7 @@ partial def lfSearch (judg : Std.HashSet Nat) (famName : String) (tmpl : Array T
             constraints := sol.constraints, syms, store := st }
         .cons (.ok ans) (Thunk.mk fun _ => go M')
       else go M'
-    | .exhausted cutoff fuel =>
+    | .exhausted cutoff fuel _ =>
       match strategy.next? cutoff with
       | some s' => lfSearch judg famName tmpl baseEnv syms names s' { M0 with fuel }
       | none => .nil

@@ -89,3 +89,12 @@ Depends on [[changes#add-elpi-core]]. Capability: `elpi-host-api`. Requested by 
 
 - status:: applied
 - date:: 2026-10-31
+
+## add-upstream-extensions
+
+Two ELPI 1.18 gaps closed (type constructors need no `kind`, `new_int`) and the upstream v3.9 to v4.1 additions that keep every 1.18 program: `reset_new_int`, float functions, spilling in clause heads, `:autospill` and `lean-elpi -parse-clause`.
+
+Follows a review of upstream ELPI at v4.1.1 (December 2026). Depends on [[changes#add-host-api]]. Capabilities: `elpi-typechecker`, `elpi-core-engine`, `elpi-cli`. Motivated by [[decisions#Upstream extensions that keep 1.18 programs]]. Files: `openspec/changes/archive/2026-12-12-add-upstream-extensions/`.
+
+- status:: applied
+- date:: 2026-12-12

@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+Two ELPI 1.18 gaps closed and the upstream ELPI 3.9 to 4.0 additions that keep every 1.18 program (OpenSpec change `add-upstream-extensions`).
+
+### Added
+- `new_int N`: a counter per query that backtracking does not reset, as in ELPI 1.18. `reset_new_int N` (ELPI 4.0) sets it, so the next `new_int` gives `N + 1`.
+- Float functions in `is` (ELPI 3.9): `exp`, `tan`, `arcsin`, `arccos`, `arctan2 Y X`, `pow X Y`, and `string_to_real S` (a string that is not a float is a runtime error). They are not declared in the prelude, so a program that defines `exp` itself keeps it.
+- Spilling in a clause head (ELPI 3.9): `p X {f X}.` is `p X V :- f X V.`
+- `:autospill` (ELPI 3.9): spills every call to a declared predicate that misses only its last argument and stands where a non-function value is expected.
+- `lean-elpi -parse-clause`: prints the clauses read from standard input back through the host API's parse-only view.
+- `tests/Core/Upstream.lean`; corpus programs `decl_order` and `new_int`.
+
+### Changed
+- A type constructor needs no `kind` declaration, as in ELPI 1.18, and the kinds and abbreviations of a load are registered before its types and predicates. The upstream test `pnf` now passes: 53 of 114 upstream tests, 40 of 42 corpus programs.
+- `Step.exhausted` carries the `new_int` counter (a third field, default 0). Code that matches `.exhausted c f` must add a pattern for it.
+- Documentation, README and site: LeanElpi is described as a Lean port inspired by the OCaml ELPI, not as clean-room, with credits to ELPI's authors and a table of pinned versions. `scripts/install-oracle.sh` pins OCaml 4.14.2, which the published results were measured with. Benchmark results record the LeanElpi version, commit, Lean, OCaml and Python versions.
+
 ## 0.4.4 — 2026-12-12
 
 What Metastrudel's reasoner needs from the host API (OpenSpec change `add-host-api`, requirement "Host predicates in sliced runs").

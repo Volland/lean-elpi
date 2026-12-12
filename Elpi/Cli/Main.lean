@@ -3,12 +3,13 @@ import Elpi.LF.Erase
 import Elpi.Lean.Libraries
 import Elpi.Lean.Builtins
 import Elpi.Solver.Registry
+import Elpi.Host
 
 /-!
 # CLI
 
 The `lean-elpi` executable: upstream-compatible flags (`-exec`, `-test`, `-I`),
-`--lean-env`, `--fuel` and a REPL.
+`--lean-env`, `--fuel`, `-parse-clause` and a REPL.
 -/
 
 -- @lat: [[components#CLI]]
@@ -26,6 +27,8 @@ structure Opts where
   lfErase : Bool := false
   /-- `--lf-proof QUERY`: answer an LF query on the `#lf` file, with proof terms. -/
   lfProof : Option String := none
+  /-- `-parse-clause`: print the clause read from standard input and stop. -/
+  parseClause : Bool := false
   rest : List String := []
 
 /-- Parse `FILE… [-test] [-exec P] [-I DIR] [--lean-env M1,M2] [--fuel N] [-- ARGS]`. -/
@@ -35,6 +38,7 @@ partial def parseArgs (args : List String) (o : Opts := {}) : Except String Opts
   | [] => .ok { o with files := o.files.reverse, includes := o.includes.reverse }
   | "--" :: rest => .ok { o with files := o.files.reverse, includes := o.includes.reverse, rest }
   | "-test" :: r => parseArgs r { o with test := true }
+  | "-parse-clause" :: r => parseArgs r { o with parseClause := true }
   | "-exec" :: p :: r => parseArgs r { o with exec := some p }
   | "-exec" :: [] => .error "-exec expects a predicate name"
   | "-I" :: d :: r => parseArgs r { o with includes := d :: o.includes }
@@ -143,6 +147,22 @@ partial def repl (p : CompiledProgram) (fuel : Nat) : IO UInt32 := do
 
 end Elpi.Cli
 
+/-- `-parse-clause`: parse the clauses on standard input without loading them and print them
+back with the host printer. -/
+-- @tg: implements:: [[openspec:elpi-cli#Parse a single clause]]
+def parseClauseMain : IO UInt32 := do
+  let src ← (← IO.getStdin).readToEnd
+  match Elpi.Host.parseAst [("<stdin>", src)] with
+  | .error e =>
+    IO.eprintln (toString e)
+    return 1
+  | .ok (prog, unsupported) =>
+    for u in unsupported do
+      IO.eprintln s!"<stdin>:{u.pos.line}:{u.pos.col}: not in the clause view: {u.kind}"
+    for c in prog.clauses do
+      IO.println c.print
+    return 0
+
 open Elpi Elpi.Cli in
 def main (args : List String) : IO UInt32 := do
   match parseArgs args with
@@ -150,6 +170,7 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"lean-elpi: {e}"
     return 2
   | .ok o =>
+    if o.parseClause then return ← parseClauseMain
     let cfg := resolveIncludes o
     let env? ← if o.leanEnv.isEmpty then pure none else
       try pure (some (← unsafe loadLeanEnv o.leanEnv))

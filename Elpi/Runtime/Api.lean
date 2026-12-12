@@ -153,10 +153,8 @@ instance : MonadLift (Except ElpiError) (Except AddError) :=
 /-- `addDecls` with positioned type errors, for front ends that report them structurally. -/
 def CompiledProgram.addDeclsAt (p : CompiledProgram) (decls : List Decl) :
     Except AddError CompiledProgram := do
-  let mut sig := p.sig
-  for d in decls do
-    match checkSignature' sig d with
-    | .ok s => sig := s
+  let sig ← match Typecheck.checkSignatures p.sig decls with
+    | .ok s => pure s
     | .error e => throw (.type [e])
   let mut clauses : Array (Attrs × STm × Pos) := #[]
   for d in decls do
@@ -165,6 +163,7 @@ def CompiledProgram.addDeclsAt (p : CompiledProgram) (decls : List Decl) :
         throw (.other (.load s!"{q.toString}: Lean quotations need a Lean environment (use elpi_accumulate or #elpi)"))
       if let some (q, what) := unsupportedFeature t then
         throw (.other (.load s!"{q.toString}: '{what}' is unsupported in this milestone"))
+      let t := if a.autospill then Typecheck.autospill sig t else t
       clauses := clauses.push (a, elimSpilling t, pos)
   -- the terms of a CHR rule are checked like one clause body (they share variables)
   let mut ruleTerms : List STm := []
@@ -212,9 +211,6 @@ def CompiledProgram.addDeclsAt (p : CompiledProgram) (decls : List Decl) :
     | none => m
   let db := Database.ofLists lists specs
   return { p with syms := ls.syms, sig, items, db, modes, blocks, typed, warnings, indexSpecs := specs }
-where
-  checkSignature' (sig : Signature) (d : Decl) : Except TypeError Signature :=
-    Typecheck.checkSignature sig d
 
 def CompiledProgram.addDecls (p : CompiledProgram) (decls : List Decl) :
     Except ElpiError CompiledProgram :=
@@ -412,7 +408,7 @@ where
     match Id.run (runLoop env M) with
     | .yield sol M' =>
       .cons (.ok (mkSolution syms names sol)) (Thunk.mk fun _ => go env syms names M')
-    | .exhausted _ _ => .nil
+    | .exhausted .. => .nil
     | .outOfFuel | .paused _ => .cons (.error .outOfFuel) (Thunk.mk fun _ => .nil)
     | .error e => .cons (.error e) (Thunk.mk fun _ => .nil)
 
@@ -438,7 +434,7 @@ def solveIO (p : CompiledProgram) (q : String) (fuel : Nat := defaultFuel) :
         | .yield sol M' =>
           ref.set (some M')
           return some (mkSolution prep.syms prep.names sol)
-        | .exhausted _ _ => ref.set none; return none
+        | .exhausted .. => ref.set none; return none
         | .outOfFuel | .paused _ => ref.set none; throw (IO.userError (toString ElpiError.outOfFuel))
         | .error e => ref.set none; throw (IO.userError (toString e)) }
 
@@ -732,7 +728,7 @@ def runPrepared {m : Type → Type} {σ : Type} [Monad m] [Backtrackable m σ] [
     while out.size < limit do
       match ← runLoop env cur with
       | .yield sol M' => out := out.push (mkSolution prep.syms prep.names sol); cur := M'
-      | .exhausted _ _ => break
+      | .exhausted .. => break
       | .outOfFuel | .paused _ => return .error .outOfFuel
       | .error e => return .error e
     return .ok out.toList

@@ -11,7 +11,7 @@ Five layers, each depending only on the ones below it. The core has no `MetaM` d
 
 1. **Core** (`Elpi/Core`): terms, parser, type checker, unifier, persistent store, clause index, abstract machine, constraint store, CHR and core builtins. It is generic over a `Backtrackable` host monad: [[decisions#Monad-generic core and packaging]].
 2. **Solver API** (`Elpi/Solver`): the registry for builtins, constraint handlers and unification hooks: [[decisions#Tiered solver API]].
-3. **Libraries** (`Elpi/Std`, `lib/elpi/`): the clean-room `std` and the Lean-facing ELPI libraries.
+3. **Libraries** (`Elpi/Std`, `lib/elpi/`): LeanElpi's own `std` and the Lean-facing ELPI libraries.
 4. **Hosts**: the runtime library (`Elpi/Runtime`) for ordinary programs; the Lean integration (`Elpi/Lean`) running the core at `MetaM`; the CLI (`Elpi/Cli`).
 5. **LF** (`Elpi/LF`): the opt-in dependent layer that reuses the core and the Lean integration: [[decisions#LF as the dependent extension]].
 

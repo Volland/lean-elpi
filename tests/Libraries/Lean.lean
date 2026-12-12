@@ -9,7 +9,8 @@ open Elpi TestUtil
   let _ ← load ("accumulate lean.\n" ++ prog)
   -- without it the types and constructors are undeclared
   let e ← loadErr prog
-  check (hasSub e "term") s!"{e}"
+  -- `term` itself needs no kind (as in the oracle), but the constructor `app` is undeclared
+  check (hasSub e "app") s!"{e}"
 
 -- the signatures of the lean.* builtins in lean.elpi are exactly those implemented in Lean
 #eval show IO Unit from do

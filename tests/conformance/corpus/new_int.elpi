@@ -1,0 +1,8 @@
+% new_int is a counter that backtracking does not reset, also through findall and not.
+pred twice o:int.
+twice X :- new_int _, new_int X.
+main :-
+  (new_int X, print X, fail ; new_int Y, print Y),
+  std.findall (new_int _, fail) _,
+  not (new_int _, fail),
+  twice Z, print Z.

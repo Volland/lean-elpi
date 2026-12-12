@@ -106,7 +106,7 @@ structure RawSolution where
 inductive Step (σ : Type) where
   | yield (s : RawSolution) (resume : Machine σ)
   /-- The search space is exhausted; `cutoff` tells whether a depth bound pruned anything. -/
-  | exhausted (cutoff : Bool) (fuel : Nat)
+  | exhausted (cutoff : Bool) (fuel : Nat) (newInt : Nat := 0)
   | outOfFuel
   /-- The slice's fuel ran out with fuel still in reserve: `resume` continues the same search
   (see `Machine.reserve`). -/
@@ -121,8 +121,8 @@ inductive SR (σ : Type) where
   | cont (M : Machine σ) (s : Store)
   | done (r : Step σ)
 
-instance {σ : Type} : Inhabited (SR σ) := ⟨.done (.exhausted false 0)⟩
-instance {σ : Type} : Inhabited (Step σ) := ⟨.exhausted false 0⟩
+instance {σ : Type} : Inhabited (SR σ) := ⟨.done (.exhausted false 0 0)⟩
+instance {σ : Type} : Inhabited (Step σ) := ⟨.exhausted false 0 0⟩
 
 namespace Machine
 
@@ -452,7 +452,7 @@ the failed branch ended with; the choice point's checkpoint undoes it. -/
 -- @tg: implements:: [[openspec:elpi-core-engine#Depth-first search order]]
 partial def backtrack {m : Type → Type} {σ : Type} [Monad m] [Backtrackable m σ]
     (env : Env m) (M : Machine σ) (cur : Store) : m (SR σ) := do
-  let some cp := M.choices.back? | return .done (.exhausted M.cutoff M.totalFuel)
+  let some cp := M.choices.back? | return .done (.exhausted M.cutoff M.totalFuel cur.newInt)
   let choices := M.choices.pop
   Backtrackable.restore cp.host
   let s := cur.undo cp.store
@@ -518,7 +518,7 @@ partial def runGuard {m : Type → Type} {σ : Type} [Monad m] [Backtrackable m 
   Backtrackable.restore host
   match r with
   | .yield sol _ => return .ok (some { sol.store with protect := 0 })
-  | .exhausted _ _ => return .ok none
+  | .exhausted .. => return .ok none
   | .outOfFuel | .paused _ => return .error .outOfFuel
   | .error e => return .error (.error e)
 
@@ -712,12 +712,13 @@ partial def stepM {m : Type → Type} {σ : Type} [Monad m] [Backtrackable m σ]
           | .yield sol resume =>
             -- variables created inside the sub-run differ from one solution to the next
             let (t, (o', mp')) := (copyOut sol.store args[0]! d).run (outer, mp)
-            outer := o'
+            -- the `new_int` counter is not undone by the end of the sub-run
+            outer := { o' with newInt := sol.store.newInt }
             mp := mp'.filter fun k _ => k < nv0
             items := items.push t
             fuelLeft := resume.fuel
             cur := resume
-          | .exhausted _ _ => break
+          | .exhausted _ _ k => outer := { outer with newInt := max outer.newInt k }; break
           | .outOfFuel | .paused _ => err := some .outOfFuel; break
           | .error e => err := some (.error e); break
         Backtrackable.restore host

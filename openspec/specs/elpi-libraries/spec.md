@@ -1,12 +1,12 @@
 # elpi-libraries Specification
 
 ## Purpose
-The ELPI-side libraries shipped with LeanElpi and the way programs find them: a clean-room `std` library matching ELPI 1.18 behaviour, Lake-aware resolution of `accumulate` across packages, and libraries embedded in binaries.
+The ELPI-side libraries shipped with LeanElpi and the way programs find them: LeanElpi's own `std` library matching ELPI 1.18 behaviour, Lake-aware resolution of `accumulate` across packages, and libraries embedded in binaries.
 
 ## Requirements
 
 ### Requirement: Standard library
-LeanElpi SHALL ship a clean-room standard library, written without copying upstream sources, that provides the `std` namespace of ELPI 1.18 under the same names and types, including at least the list predicates (`std.append`, `std.rev`, `std.length`, `std.mem`, `std.exists`, `std.forall`, `std.map`, `std.filter`, `std.fold`, `std.nth`, `std.split-at`, `std.zip`, `std.unzip`, `std.flatten`, `std.last`), control predicates (`std.do!`, `std.spy`, `std.assert!`, `std.findall`), the timing predicate `std.time`, and the `std.map` and `std.set` ordered-map and set structures, with their integer-keyed forms `std.int.map` and `std.int.set`. The map and set structures SHALL be height-balanced, so that adding, finding and removing a key take a number of steps logarithmic in the size. Like upstream, the standard library SHALL be available to every program without an explicit `accumulate`. Every standard predicate SHALL produce the same answers, in the same order and with the same determinism, as the ELPI 1.18 oracle, which is the reference.
+LeanElpi SHALL ship a standard library of its own that provides the `std` namespace of ELPI 1.18 under the same names and types, including at least the list predicates (`std.append`, `std.rev`, `std.length`, `std.mem`, `std.exists`, `std.forall`, `std.map`, `std.filter`, `std.fold`, `std.nth`, `std.split-at`, `std.zip`, `std.unzip`, `std.flatten`, `std.last`), control predicates (`std.do!`, `std.spy`, `std.assert!`, `std.findall`), the timing predicate `std.time`, and the `std.map` and `std.set` ordered-map and set structures, with their integer-keyed forms `std.int.map` and `std.int.set`. The map and set structures SHALL be height-balanced, so that adding, finding and removing a key take a number of steps logarithmic in the size. Like upstream, the standard library SHALL be available to every program without an explicit `accumulate`. Every standard predicate SHALL produce the same answers, in the same order and with the same determinism, as the ELPI 1.18 oracle, which is the reference.
 
 #### Scenario: std list predicates behave like upstream
 - **WHEN** the queries `std.append [1] [2] L`, `std.rev [1, 2, 3] R` and `std.appendR X Y [1, 2]` (all solutions) are solved

@@ -2,7 +2,7 @@ schema: spec-driven
 
 # Project context, shown to AI when creating artifacts.
 context: |
-  Project: LeanElpi, a clean-room native Lean 4 implementation of the ELPI dialect of
+  Project: LeanElpi, a native Lean 4 port, inspired by the OCaml ELPI, of the ELPI dialect of
   Lambda Prolog (lambda-Prolog), embeddable in Lean.
 
   Goals (in priority order):
@@ -18,11 +18,11 @@ context: |
        exported to Lean inductive families and checked by the Lean kernel.
 
   Non-goals: CIC as ELPI's object theory; ELPI 2.x syntax; porting or vendoring upstream
-  LGPL code; a Mathlib dependency; mutable-heap performance tuning before correctness.
+  LGPL code without credit; a Mathlib dependency; mutable-heap performance tuning before correctness.
 
   Tech stack: Lean 4.35.0 (lean-toolchain leanprover/lean4:v4.35.0), Lake, no Mathlib.
   Engine core is MetaM-free and generic over a `Backtrackable` monad; Lean integration
-  instantiates it at MetaM. License Apache-2.0 (clean-room).
+  instantiates it at MetaM. License Apache-2.0; not clean-room, see decision 'Port inspired by the OCaml ELPI'.
 
   Milestones = OpenSpec changes: add-elpi-core (M1), add-elpi-constraints (M2),
   add-lean-integration (M3), add-elpi-lf (dependent extension).

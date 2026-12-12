@@ -31,6 +31,8 @@ Positions are mapped through an offset table so inline sources embedded in Lean 
 
 Three syntax forms are rewritten on the token stream before parsing, so the parser itself stays small: `macro @name X :- body.` definitions and their uses (`expandMacros`), and `pi x y\ body` / `sigma x y\ body`, which stand for nested single-name binders (`expandBinders`). The lexer also accepts blanks before a binder's backslash (not after `rule`, where a spaced backslash separates CHR heads), a trailing comma in a list, and an `:index` attribute before a declaration.
 
+Spilling is a rewrite of the surface AST (`elimSpilling`). A spill in a clause head becomes a clause variable whose call runs first in the body. The `:autospill` attribute (from upstream v3.9.0) is recorded on the clause, and `Typecheck.autospill` adds the braces once the signature is known ([[changes#add-upstream-extensions]]).
+
 - module:: Elpi.Core.Parser
 - milestone:: M1
 - depends_on:: [[components#Term store]]
@@ -42,6 +44,8 @@ Three syntax forms are rewritten on the token stream before parsing, so the pars
 Load-time checker for `kind`, `type`, `pred` with modes, prenex polymorphism and `typeabbrev`. Source: `Elpi/Core/Typecheck.lean`.
 
 A program that declares no kinds, types or predicates of its own is checked as the oracle checks it: an undeclared constant is implicitly declared and reported as a warning, which the CLI prints. Once a program declares types, an undeclared constant is an error ([[decisions#Undeclared constants are an error only where the type is known]]).
+
+As in the oracle, a type constructor needs no `kind` declaration. The kinds and abbreviations of a load are registered before its types and predicates (`checkSignatures`), so a declared kind's arity is checked even when the `kind` comes later.
 
 - module:: Elpi.Core.Typecheck
 - milestone:: M1
@@ -134,6 +138,8 @@ Matches CHR rules against the constraint store, checks guards, removes or keeps 
 
 Arithmetic (`is`, `calc`), comparison, strings, `print`, `var`, `same_var`, `fail`, `halt`, and the other builtins every program expects. Source: `Elpi/Core/Builtins.lean`.
 
+`new_int` keeps its counter in the store, where backtracking does not undo it, and `reset_new_int` sets it. The upstream v3.9.0 float functions (`exp`, `tan`, `arcsin`, `arccos`, `arctan2`, `pow`, `string_to_real`) are evaluated by name and not declared in the prelude ([[decisions#Upstream extensions that keep 1.18 programs]]).
+
 - module:: Elpi.Core.Builtins
 - milestone:: M1
 - depends_on:: [[components#Abstract machine]]
@@ -152,14 +158,14 @@ Environment extension and attributes (`@[elpi_builtin]`, `@[elpi_constraint_hand
 
 ## Standard library
 
-The clean-room `std` library: lists, maps, sets, strings, `findall`, `spy`, `assert!`, with upstream predicate names. Source: `Elpi/Std/Std.lean` and `lib/elpi/std.elpi`.
+LeanElpi's own `std` library: lists, maps, sets, strings, `findall`, `spy`, `assert!`, with upstream predicate names. Source: `Elpi/Std/Std.lean` and `lib/elpi/std.elpi`.
 
 `std.map K V` is a height-balanced (AVL) tree that carries its comparison function, `std.set` is a map to `unit`, and `std.int.map` / `std.int.set` fix the key type; all are ELPI source, written from the textbook algorithm. `std.time G T` measures a goal with the `gettimeofday` builtin. The embedded files are inputs of the library in the lakefile, so editing `lib/elpi` rebuilds it. Insert, find and remove for integer keys (`std.int.map`, `std.int.set`) run natively in Lean on the same trees (`IntAvl` in `Elpi/Core/Builtins.lean`), because interpreting the balancing costs a few hundred resolution steps per key; a map ordered by another comparison uses the library code.
 
 - module:: Elpi.Std.Std
 - milestone:: M1
 - depends_on:: [[components#Core builtins]]
-- motivated_by:: [[decisions#Clean-room Apache license]]
+- motivated_by:: [[decisions#Port inspired by the OCaml ELPI]]
 - introduced_by:: [[changes#add-elpi-core]]
 
 ## Runtime API
@@ -357,7 +363,9 @@ The module also compiles bridged Lean functions to closures for the bridge hook.
 
 ## CLI
 
-The `lean-elpi` executable: upstream-compatible flags (`-exec`, `-test`, `-I`), `--lean-env`, and a REPL. Source: `Elpi/Cli/Main.lean`.
+The `lean-elpi` executable: upstream-compatible flags (`-exec`, `-test`, `-I`), `--lean-env`, `-parse-clause` and a REPL. Source: `Elpi/Cli/Main.lean`.
+
+`-parse-clause` reads clauses from standard input and prints them back through the host API's parse-only view, the counterpart of upstream v3.9.0's REPL flag.
 
 - module:: Elpi.Cli.Main
 - milestone:: M1
@@ -420,7 +428,7 @@ Runs ELPI 1.18's own test programs, copied under `tests/upstream/`, on `lean-elp
 
 Times `lean-elpi`, ELPI 1.18 and, where a program is also a Teyjus module, Teyjus on ELPI's own performance programs plus a few small ones of ours. It reports median and best wall time and peak memory per engine.
 
-`tests/bench/run.py` runs each workload N times (default 5) under one shared stack limit, from `tests/upstream/sources` (the `performance_FO` and `performance_HO` programs) and `tests/bench/programs` (`nrev`, `fib`, `hoabs`, sized to finish on every engine). A run that exits non-zero or exceeds the timeout is recorded as that status, never as a time. Teyjus comes from `TEYJUS_BIN`; it needs OCaml below 5.0. Results are in `tests/bench/results/` (`2026-10-15.json` for 0.3.0, `2026-10-15-optimized.json` and `2026-10-15-rerun.json` after the store rewrite, `2026-10-15-clause-selection.json` after [[changes#optimize-clause-selection]], run without Teyjus; `2026-10-15-v0.3.2.json` for 0.3.2 and `2026-10-15-all-programs.json` once every program loaded) and published in four blog posts: [Compatibility and performance](site/content/blog/compatibility-and-performance.md), [Why LeanElpi was slow](site/content/blog/why-leanelpi-was-slow.md), [What we took from ELPI](site/content/blog/what-we-took-from-elpi.md) and [Every ELPI performance program runs](site/content/blog/every-performance-program-runs.md). The harness times; it does not compare answers, which is the job of the conformance suites.
+`tests/bench/run.py` runs each workload N times (default 5) under one shared stack limit, from `tests/upstream/sources` (the `performance_FO` and `performance_HO` programs) and `tests/bench/programs` (`nrev`, `fib`, `hoabs`, sized to finish on every engine). A run that exits non-zero or exceeds the timeout is recorded as that status, never as a time. Teyjus comes from `TEYJUS_BIN`; it needs OCaml below 5.0. Results are in `tests/bench/results/` (`2026-10-15.json` for 0.3.0, `2026-10-15-optimized.json` and `2026-10-15-rerun.json` after the store rewrite, `2026-10-15-clause-selection.json` after [[changes#optimize-clause-selection]], run without Teyjus; `2026-10-15-v0.3.2.json` for 0.3.2, `2026-10-15-all-programs.json` once every program loaded, and `2026-12-12-upstream-extensions.json` after [[changes#add-upstream-extensions]], without Teyjus). Each result records the versions it was measured with (LeanElpi, commit, Lean, OCaml, ELPI, Python). They are published in five blog posts, the latest [Catching up with ELPI 4](site/content/blog/catching-up-with-elpi-4.md), and in: [Compatibility and performance](site/content/blog/compatibility-and-performance.md), [Why LeanElpi was slow](site/content/blog/why-leanelpi-was-slow.md), [What we took from ELPI](site/content/blog/what-we-took-from-elpi.md) and [Every ELPI performance program runs](site/content/blog/every-performance-program-runs.md). The harness times; it does not compare answers, which is the job of the conformance suites.
 
 - module:: tests/bench
 - depends_on:: [[components#Upstream compatibility suite]]

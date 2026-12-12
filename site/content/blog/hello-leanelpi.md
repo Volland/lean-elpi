@@ -6,7 +6,7 @@ summary: The first release: an ELPI engine in Lean with constraints, Lean integr
 ---
 # Announcing LeanElpi 0.1
 
-Today we publish the first release of LeanElpi, a clean-room implementation of the ELPI dialect of λProlog in Lean 4.
+Today we publish the first release of LeanElpi, an implementation of the ELPI dialect of λProlog in Lean 4, inspired by the OCaml ELPI. (This post first called it clean-room; that was not accurate, see the [credits](/credits/).)
 
 ## What is in 0.1
 
