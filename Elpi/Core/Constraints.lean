@@ -26,6 +26,9 @@ structure LocalClause where
   hargs : Array Term := #[]
   /-- `indexHashes` of `hargs` under the predicate's `:index` specification (empty: none). -/
   ihash : Array UInt64 := #[]
+  /-- Under an `:index` specification: the hash of the first indexed argument (`0`: a variable
+  within the indexed depth), the key of `Locals.byHash`. -/
+  hkey : Option UInt64 := none
   deriving Inhabited
 
 /-- Hypothetical clauses: all of them, newest group first, and the same clauses indexed by head
@@ -43,6 +46,10 @@ structure Locals where
   `list` so that their order relative to the others is kept. -/
   unknown : Nat := 0
   count : Nat := 0
+  /-- Hypotheses of predicates with an `:index` specification, by predicate and the hash of the
+  first indexed argument (`hkey`), and those whose hash is `0`, by predicate. -/
+  byHash : Lean.PersistentHashMap (Nat × UInt64) (List (Nat × LocalClause)) := {}
+  hflex : Lean.PersistentHashMap Nat (List (Nat × LocalClause)) := {}
   deriving Inhabited
 
 namespace Locals
@@ -63,6 +70,10 @@ def prepend (ls : List LocalClause) (base : Locals) : Locals :=
       let r := match lc.key with
         | .flex => { r with flex := cons r.flex h.idx e }
         | k => { r with byKey := cons r.byKey (h.idx, k) e }
+      let r := match lc.hkey with
+        | some 0 => { r with hflex := cons r.hflex h.idx e }
+        | some hk => { r with byHash := cons r.byHash (h.idx, hk) e }
+        | none => r
       (n + 1, r)
     | none => (n + 1, { r with unknown := r.unknown + 1 })
   { r with list := ls ++ base.list, count := base.count + ls.length }
@@ -84,6 +95,11 @@ def candidates (ls : Locals) (c : ConstId) (k : Key) : Array LocalClause :=
   match k with
   | .flex => mergeNewest (ls.byPred.findD c.idx []) [] #[]
   | k => mergeNewest (ls.byKey.findD (c.idx, k) []) (ls.flex.findD c.idx []) #[]
+
+/-- The hypotheses for predicate `c` (which has an `:index` specification) whose first indexed
+argument may match a call's with hash `h ≠ 0`, newest first. Requires `unknown = 0`. -/
+def hashCandidates (ls : Locals) (c : ConstId) (h : UInt64) : Array LocalClause :=
+  mergeNewest (ls.byHash.findD (c.idx, h) []) (ls.hflex.findD c.idx []) #[]
 
 end Locals
 

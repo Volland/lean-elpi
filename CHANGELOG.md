@@ -12,7 +12,15 @@ Two ELPI 1.18 gaps closed and the upstream ELPI 3.9 to 4.0 additions that keep e
 - `lean-elpi -parse-clause`: prints the clauses read from standard input back through the host API's parse-only view.
 - `tests/Core/Upstream.lean`; corpus programs `decl_order` and `new_int`.
 
+### Performance
+- Store compaction (`Elpi/Core/Compact.lean`, OpenSpec requirement "Store compaction"): between steps, a query run through the runtime library renumbers the variables created since the newest choice point that its goals still reach and frees the rest with their bindings. `map_list` peaks at 89 MB instead of 1.4 GB. `Machine` has two new fields, `gcBase` (default `none`: off) and `gcNext`; `prepareTm` and `prepareRaw` turn it on.
+- A unification variable costs two array slots and no object (`Store.levels`, the `unassigned` marker in `Store.assign`, names in the sparse `Store.vnames`), and a failed clause attempt records a `Store.Mark` instead of copying the store. Peak memory falls 10 to 30% on the other benchmark programs.
+- `:index` predicates and their hypotheses are bucketed by the hash of their first indexed argument: `index2` and `dt` run more than twice as fast.
+- Relocation and substitution return unchanged subterms as they are.
+- Results: `tests/bench/results/2026-12-12-optimize-memory.json`.
+
 ### Changed
+- `Store.info` is replaced by `Store.levels` and `Store.vnames`; `Store.assign` holds `Term`s, with `unassigned` for an unbound variable (`Store.get`, `isUnassigned`; `lookup?` is kept).
 - A type constructor needs no `kind` declaration, as in ELPI 1.18, and the kinds and abbreviations of a load are registered before its types and predicates. The upstream test `pnf` now passes: 53 of 114 upstream tests, 40 of 42 corpus programs.
 - `Step.exhausted` carries the `new_int` counter (a third field, default 0). Code that matches `.exhausted c f` must add a pattern for it.
 - Documentation, README and site: LeanElpi is described as a Lean port inspired by the OCaml ELPI, not as clean-room, with credits to ELPI's authors and a table of pinned versions. `scripts/install-oracle.sh` pins OCaml 4.14.2, which the published results were measured with. Benchmark results record the LeanElpi version, commit, Lean, OCaml and Python versions.

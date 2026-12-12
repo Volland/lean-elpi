@@ -401,12 +401,24 @@ A second profile found the rest of the gap in allocation: 40 to 45% of first-ord
 | cbn | 0.24 | 0.78 | 0.73 | 3.0× |
 | queens | 0.90 | 3.26 | 2.63 | 2.9× |
 
+A third round (December 2026, [[changes#optimize-memory]]) went after memory. The store's arrays kept every variable ever created and its binding, so `map_list` reached 1.4 GB; [[components#Store compaction]] now renumbers the variables live goals reach and drops the rest. A variable costs two array slots and no object, a failed attempt allocates no checkpoint, and `:index` predicates and their hypotheses are bucketed by the hash of their first indexed argument instead of filtered clause by clause.
+
+| Program | before (s, MB) | after (s, MB) | ELPI 1.18 (s, MB) |
+|---|---|---|---|
+| map_list | 15.45, 1398 | 14.99, 89 | 5.72, 18 |
+| index2 | 5.89, 141 | 2.38, 70 | 1.08, 16 |
+| dt | 4.07, 110 | 1.92, 90 | 0.92, 15 |
+| set_ho | 1.95, 414 | 2.02, 315 | 0.32, 46 |
+| lambda3 | 1.31, 188 | 1.35, 147 | 0.28, 16 |
+| mu | 5.10, 104 | 5.32, 82 | 1.25, 17 |
+
+Peak memory fell on every program that grows its store (10 to 94%); first-order speed is unchanged within noise. Over every workload `lean-elpi` is now 1.7 times slower than ELPI by geometric mean (`tests/bench/results/2026-12-12-optimize-memory.json`).
+
 Optimisations still open, in rough order:
 
-1. **Lighter checkpoints**: a choice point or attempt copies the `Store` record (about 5% of `queens` and `mu`); ELPI keeps a trail pointer and skips trailing on a last call.
-2. **Indexing beyond the first argument**: `:index` before a `pred` declaration is not parsed yet, so `index2`, `deep_index` and `dt` do not load; once it is, multi-argument and deep indexing.
-3. **Store compaction**: the arrays grow with every variable created in a long deterministic run, because nothing reclaims variables no goal can reach.
-4. **Hash-consing** of ground terms and a cached "closed" bit, so relocation and the occurs check can skip them.
+1. **Per-step allocation**: frames, the `Pick` record, the monadic result of each step and the clause-variable array; with reference counting they remain most of the gap on `crypt`, `mu` and `lambda3`.
+2. **Compaction under old choice points**: variables below the newest choice point are never collected, so `queens` and `reduce_cbn` still grow; nor are runs whose hypotheses mention new variables.
+3. **Hash-consing** of ground terms and a cached "closed" bit, so relocation and the occurs check can skip them.
 
 Because the machine talks to the substitution only through the `Store` interface, each of these can land without touching resolution, cut or constraints, and the oracle keeps every step honest.
 

@@ -72,12 +72,15 @@ The worklist holds `Eqn` records (one object per equation) and drops a pair whos
 
 The store of unification variables (bindings in arrays with an undo trail, checkpoints for choice points) plus the `Backtrackable` class that snapshots the host monad. Source: `Elpi/Core/Store.lean`.
 
+A variable costs two array slots and no object: its binding sits in `assign` with the marker `unassigned` for "unbound" instead of an `Option`, and its scope level in `levels`, unboxed; the few variables with a source name keep it in the sparse map `vnames`. An attempt that may fail (a candidate clause, a builtin answer, an inversion step) records a `Mark` (variable count, trail length, floor and the three persistent fields an attempt can change) and builds a full `checkpoint` only when it pushes a choice point. Assigning a variable consults the wake index only once a constraint was ever suspended.
+
 - module:: Elpi.Core.Store
 - milestone:: M1
 - depends_on:: [[components#Term store]]
 - motivated_by:: [[decisions#Persistent store]]
 - motivated_by:: [[decisions#Monad-generic core and packaging]]
 - introduced_by:: [[changes#add-elpi-core]]
+- changed_by:: [[changes#optimize-memory]]
 
 ## Clause index
 
@@ -87,12 +90,30 @@ A clause is compiled when it enters a `PredDB`: `args` holds the head's argument
 
 A predicate declared with `:index (d1 … dn)` keeps that specification in its `PredDB` and in the machine's environment. A call then takes the first-argument bucket and drops the clauses (and hypotheses) whose indexed arguments rigidly clash with the call's within `di` levels (`PredDB.select`, `idxMatch`); a hash of each ground indexed argument, stored with the clause, makes the common case one comparison. Variables and λ-terms never clash, so the specification changes how many clauses are tried, not the answers.
 
+The first indexed argument also buckets the clauses: `byHash` maps its hash to the clauses with that hash merged, in clause order, with those whose hash is `0` (a variable within the indexed depth), like the first-argument buckets. A call whose argument hashes starts from that bucket instead of filtering every clause, so a predicate indexed only on a later argument (`index2`) costs what first-argument indexing costs. Hypotheses are bucketed the same way (`Locals.byHash`, keyed by predicate and `LocalClause.hkey`).
+
 - module:: Elpi.Core.Index
 - milestone:: M1
 - depends_on:: [[components#Term store]]
 - motivated_by:: [[glossary#Clause grafting]]
 - introduced_by:: [[changes#add-elpi-core]]
 - changed_by:: [[changes#optimize-clause-selection]]
+- changed_by:: [[changes#optimize-memory]]
+
+## Store compaction
+
+A copying collector for unification variables: between steps, the machine renumbers the variables created since the newest choice point that its goals still reach and drops the rest with their bindings. Source: `Elpi/Core/Compact.lean`.
+
+Without it the store's arrays keep every variable ever created and the term it was bound to, so a long deterministic run (`map_list`: 17 million variables) grew to 1.3 GB where ELPI, whose garbage collector frees unreachable variables, stays at 18 MB. `Store.compact` takes the region `[lo, nextVar)`, where `lo` is the newest choice point's variable count (or the query's own variables when there is none), and copies breadth first from the roots: the goal stack, and the values of older variables bound since that choice point (the trail from its mark), or of every older variable when there is no choice point. Reached variables get the numbers `lo, lo+1, …` in the order they are reached; their values are rewritten once, shared subterms without region variables are kept as they are.
+
+Backtracking stays exact because nothing at or below a choice point moves: undoing truncates the arrays to the choice point's count, below every renumbered variable, and trail entries above it only ever reset slots that the truncation drops. `maybeCompact` runs when the variable count passed `gcNext`, and then only if no constraint is suspended, no wake-up is pending, nothing is frozen and no hypothesis of a frame mentions a region variable; the next attempt waits for at least `gcMinGap` new variables and as many as the collection visited, so its cost is amortised over the variables it frees. Only machines built by `CompiledProgram.prepareTm` and `prepareRaw` enable it (`Machine.gcBase`): a host that names variables by number across steps, such as the tactic bridge, builds its machine without it.
+
+Variables below the newest choice point are never collected, so a program that keeps an old choice point alive (`reduce_cbn`, `queens`) still grows, and a run whose hypotheses mention new variables (`lambda3`) skips collections.
+
+- module:: Elpi.Core.Compact
+- depends_on:: [[components#Persistent substitution]]
+- motivated_by:: [[papers/engine#A Persistent Abstract Machine for Lambda Prolog#Performance expectations]]
+- introduced_by:: [[changes#optimize-memory]]
 
 ## Abstract machine
 
@@ -108,6 +129,7 @@ A call keeps its candidates as two arrays, the matching hypotheses and the index
 - motivated_by:: [[decisions#Explicit abstract machine]]
 - introduced_by:: [[changes#add-elpi-core]]
 - changed_by:: [[changes#optimize-clause-selection]]
+- changed_by:: [[changes#optimize-memory]]
 
 ## Constraint store
 
@@ -428,7 +450,7 @@ Runs ELPI 1.18's own test programs, copied under `tests/upstream/`, on `lean-elp
 
 Times `lean-elpi`, ELPI 1.18 and, where a program is also a Teyjus module, Teyjus on ELPI's own performance programs plus a few small ones of ours. It reports median and best wall time and peak memory per engine.
 
-`tests/bench/run.py` runs each workload N times (default 5) under one shared stack limit, from `tests/upstream/sources` (the `performance_FO` and `performance_HO` programs) and `tests/bench/programs` (`nrev`, `fib`, `hoabs`, sized to finish on every engine). A run that exits non-zero or exceeds the timeout is recorded as that status, never as a time. Teyjus comes from `TEYJUS_BIN`; it needs OCaml below 5.0. Results are in `tests/bench/results/` (`2026-10-15.json` for 0.3.0, `2026-10-15-optimized.json` and `2026-10-15-rerun.json` after the store rewrite, `2026-10-15-clause-selection.json` after [[changes#optimize-clause-selection]], run without Teyjus; `2026-10-15-v0.3.2.json` for 0.3.2, `2026-10-15-all-programs.json` once every program loaded, and `2026-12-12-upstream-extensions.json` after [[changes#add-upstream-extensions]], without Teyjus). Each result records the versions it was measured with (LeanElpi, commit, Lean, OCaml, ELPI, Python). They are published in five blog posts, the latest [Catching up with ELPI 4](site/content/blog/catching-up-with-elpi-4.md), and in: [Compatibility and performance](site/content/blog/compatibility-and-performance.md), [Why LeanElpi was slow](site/content/blog/why-leanelpi-was-slow.md), [What we took from ELPI](site/content/blog/what-we-took-from-elpi.md) and [Every ELPI performance program runs](site/content/blog/every-performance-program-runs.md). The harness times; it does not compare answers, which is the job of the conformance suites.
+`tests/bench/run.py` runs each workload N times (default 5) under one shared stack limit, from `tests/upstream/sources` (the `performance_FO` and `performance_HO` programs) and `tests/bench/programs` (`nrev`, `fib`, `hoabs`, sized to finish on every engine). A run that exits non-zero or exceeds the timeout is recorded as that status, never as a time. Teyjus comes from `TEYJUS_BIN`; it needs OCaml below 5.0. Results are in `tests/bench/results/` (`2026-10-15.json` for 0.3.0, `2026-10-15-optimized.json` and `2026-10-15-rerun.json` after the store rewrite, `2026-10-15-clause-selection.json` after [[changes#optimize-clause-selection]], run without Teyjus; `2026-10-15-v0.3.2.json` for 0.3.2, `2026-10-15-all-programs.json` once every program loaded, `2026-12-12-upstream-extensions.json` after [[changes#add-upstream-extensions]] and `2026-12-12-optimize-memory.json` after [[changes#optimize-memory]], both without Teyjus). Each result records the versions it was measured with (LeanElpi, commit, Lean, OCaml, ELPI, Python). They are published in five blog posts, the latest [Catching up with ELPI 4](site/content/blog/catching-up-with-elpi-4.md), and in: [Compatibility and performance](site/content/blog/compatibility-and-performance.md), [Why LeanElpi was slow](site/content/blog/why-leanelpi-was-slow.md), [What we took from ELPI](site/content/blog/what-we-took-from-elpi.md) and [Every ELPI performance program runs](site/content/blog/every-performance-program-runs.md). The harness times; it does not compare answers, which is the job of the conformance suites.
 
 - module:: tests/bench
 - depends_on:: [[components#Upstream compatibility suite]]
