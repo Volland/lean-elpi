@@ -1,7 +1,7 @@
 /-!
 # Standard library
 
-The clean-room `std` library and the builtin prelude, embedded in the compiled artefact
+LeanElpi's own `std` library and the builtin prelude, embedded in the compiled artefact
 with `include_str` so binaries need no `lib/elpi/` directory on disk.
 -/
 

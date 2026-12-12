@@ -85,6 +85,8 @@ type print variadic any prop.
 pred term_to_string i:A, o:string.
 pred halt.
 pred gettimeofday o:float.
+pred new_int o:int.
+pred reset_new_int i:int.
 type size string -> int.
 type substring string -> int -> int -> string.
 type int_to_string int -> string.

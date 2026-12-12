@@ -231,6 +231,37 @@ def Val.toTerm : Val → Term
 
 def floatStr (f : Float) : String := Print.fmtFloat f
 
+/-- Read a float written `[+-]digits[.digits][(e|E)[+-]digits]` (at least one digit before or
+after the point); anything else is `none`. -/
+def parseFloat? (s : String) : Option Float := do
+  let cs := s.toList
+  let (neg, cs) := match cs with
+    | '-' :: r => (true, r) | '+' :: r => (false, r) | r => (false, r)
+  let intPart := cs.takeWhile Char.isDigit
+  let cs := cs.drop intPart.length
+  let (frac, cs) := match cs with
+    | '.' :: r => let f := r.takeWhile Char.isDigit; (f, r.drop f.length)
+    | r => ([], r)
+  if intPart.isEmpty && frac.isEmpty then none
+  let (exp, cs) ← match cs with
+    | c :: r =>
+      if c == 'e' || c == 'E' then
+        let (eneg, r) := match r with
+          | '-' :: q => (true, q) | '+' :: q => (false, q) | q => (false, q)
+        let ds := r.takeWhile Char.isDigit
+        if ds.isEmpty then none
+        let e : Int := (String.ofList ds).toNat!
+        some (if eneg then -e else e, r.drop ds.length)
+      else some ((0 : Int), c :: r)
+    | [] => some (0, [])
+  unless cs.isEmpty do none
+  let mant := (String.ofList (intPart ++ frac)).toNat!
+  let e : Int := exp - frac.length
+  let v := if e ≥ 0 then Float.ofScientific mant false e.toNat else Float.ofScientific mant true (-e).toNat
+  return if neg then -v else v
+
+/-- Evaluate an `is` expression: arithmetic, strings, conversions and the float functions. -/
+-- @tg: implements:: [[openspec:elpi-core-engine#Float functions]]
 partial def eval (c : BCtx) (t : Term) : Except String Val := do
   match c.store.deref t c.depth with
   | .lit (.int i) => return .int i
@@ -286,6 +317,20 @@ where
     | "string_to_int", #[.str a] =>
       match a.toInt? with | some i => return .int i | none => throw "string_to_int: not an integer"
     | "real_to_string", #[.float a] => return .str (floatStr a)
+    -- upstream v3.9.0 float functions, evaluated by name (not declared in the prelude)
+    | "exp", #[.float a] => return .float (Float.exp a)
+    | "tan", #[.float a] => return .float (Float.tan a)
+    | "arcsin", #[.float a] => return .float (Float.asin a)
+    | "arccos", #[.float a] => return .float (Float.acos a)
+    | "arctan2", #[.float y, .float x] => return .float (Float.atan2 y x)
+    | "pow", #[.float a, .float b] => return .float (Float.pow a b)
+    | "string_to_real", #[.str a] =>
+      match parseFloat? a with
+      | some f => return .float f
+      | none => throw s!"string_to_real: \"{a}\" is not a float"
+    | "exp", _ | "tan", _ | "arcsin", _ | "arccos", _ | "arctan2", _ | "pow", _
+    | "string_to_real", _ =>
+      if vs.any (fun | .term _ => true | _ => false) then return .term orig else bad
     | "+", _ | "-", _ | "*", _ | "/", _ | "div", _ | "mod", _ | "i+", _ | "r+", _
     | "i-", _ | "r-", _ | "i*", _ | "r*", _ | "r/", _ | "^", _ | "abs", _ | "~", _
     | "sqrt", _ | "ln", _ | "cos", _ | "sin", _ | "atan", _ | "truncate", _ | "floor", _
@@ -564,6 +609,18 @@ def core (m : Type → Type) [Monad m] [Output m] : List (Builtin m) :=
         | _, _ => .fail },
     { sig := sig "gettimeofday" [.o]
       run := fun c _ => pure' (one c #[.lit (.float (clockSeconds c.store.nextVar))]) },
+    -- @tg: implements:: [[openspec:elpi-core-engine#Fresh integers]]
+    { sig := sig "new_int" [.o]
+      run := fun c _ =>
+        let n := c.store.newInt + 1
+        pure' (.alts { c.store with newInt := n } (.cons #[.lit (.int n)] (Thunk.mk fun _ => .nil))) },
+    { sig := sig "reset_new_int" [.i]
+      run := fun c args => pure' <|
+        match c.store.deref args[0]! c.depth with
+        | .lit (.int n) =>
+          if n < 0 then .error "reset_new_int: a non-negative integer is expected"
+          else .alts { c.store with newInt := n.toNat } (.cons args (Thunk.mk fun _ => .nil))
+        | _ => .error "reset_new_int: an integer is expected" },
     { sig := sig "halt" []
       run := fun _ _ => pure' (.error "halt") },
     { sig := sig "rex_match" [.i, .i]

@@ -61,6 +61,8 @@ structure Attrs where
   after : Option String := none
   /-- `:index (d1 d2 …)`: how deep each argument is indexed (0 for `_`, not indexed). -/
   index : List Nat := []
+  /-- `:autospill` (upstream v3.9.0): spill the under-applied predicate calls of the clause. -/
+  autospill : Bool := false
   deriving Inhabited
 
 /-- A CHR rule `rule K… \\ R… | Guard <=> Body`. -/
@@ -681,6 +683,7 @@ partial def parseDecl : PM Decl := do
               advance
               if depth == 0 then break
             attrs := { attrs with index := ds.toList }
+        | .ident "autospill" => advance; advance; attrs := { attrs with autospill := true }
         | .ident _ => advance; advance
         | _ => break
       | _ => break
@@ -907,16 +910,43 @@ where
         .app (.const "sigma" g.pos) [.lam v acc g.pos] g.pos) body
       (wrapped, n)
 
-/-- Spilling elimination for a clause (or hypothetical clause) term. -/
+/-- Spilling elimination for a clause (or hypothetical clause) term. A spill in the head
+becomes a clause variable whose call runs first in the body. -/
 partial def elimClause (c : STm) (ctr : Nat) : STm × Nat :=
   match c with
   | .app (.const ":-" cp) [h, b] p =>
     let (b', n) := elimGoal b ctr
-    (.app (.const ":-" cp) [h, b'] p, n)
+    match headSpills h n with
+    | (_, [], _) => (.app (.const ":-" cp) [h, b'] p, n)
+    | (h', calls, n') => (.app (.const ":-" cp) [h', conj (calls ++ [b']) p] p, n')
   | .app (.const "pi" cp) [.lam x b lp] p =>
     let (b', n) := elimClause b ctr
     (.app (.const "pi" cp) [.lam x b' lp] p, n)
-  | _ => (c, ctr)
+  | _ =>
+    match headSpills c ctr with
+    | (_, [], _) => (c, ctr)
+    | (h', calls, n') => (.app (.const ":-" c.pos) [h', conj calls c.pos] c.pos, n')
+
+/-- Hoist the spills of a clause head: each `{G}` becomes the clause variable `%Spill<n>` (a
+name no source can write) and `G %Spill<n>` is returned as a call, inner spills first. -/
+-- @tg: implements:: [[openspec:elpi-core-engine#Spilling in clause heads]]
+partial def headSpills (h : STm) (ctr : Nat) : STm × List STm × Nat :=
+  let (h', (n, calls, vars)) := (extractSpills h).run (ctr, #[], #[])
+  let toVar (t : STm) : STm := renameConsts vars t
+  (toVar h', calls.toList.map toVar, n)
+
+/-- The conjunction of a non-empty list of goals. -/
+partial def conj : List STm → Pos → STm
+  | [g], _ => g
+  | g :: gs, p => .app (.const "," p) [g, conj gs p] p
+  | [], p => .const "true" p
+
+/-- Turn the constants named in `vs` (spill variables) into clause variables. -/
+partial def renameConsts (vs : Array String) : STm → STm
+  | .const n p => if vs.contains n then .var ("%S" ++ String.ofList (n.toList.drop 2)) p else .const n p
+  | .app f as p => .app (renameConsts vs f) (as.map (renameConsts vs)) p
+  | .lam x b p => .lam x (renameConsts vs b) p
+  | t => t
 
 end
 

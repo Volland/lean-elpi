@@ -347,7 +347,7 @@ private def sliceOf (env : Env Id) (syms : Symbols) (names : Array (String × UV
 (an exhausted search reports the total fuel it has left). -/
 private def usedOf (total f : Nat) : Step Unit → Nat
   | .yield _ M' => f - M'.fuel
-  | .exhausted _ left => total - left
+  | .exhausted _ left _ => total - left
   | .paused _ | .outOfFuel | .error _ => f
 
 /-- Run at most `n` resolution steps of the query, out of its remaining budget. Slices of any

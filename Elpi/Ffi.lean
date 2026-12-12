@@ -192,7 +192,7 @@ private def collect (p : CompiledProgram) (query : String) (limit fuel : UInt64)
       out := out.push (solutionJson (mkSolution prep.syms prep.names sol))
       cur := M'
       left := M'.fuel
-    | .exhausted _ f => left := f; break
+    | .exhausted _ f _ => left := f; break
     | .outOfFuel | .paused _ => throw (IO.userError s!"out of fuel: the budget of {budget} steps ran out")
     | .error e => throw (IO.userError (toString e))
   return (Json.mkObj [("solutions", Json.arr out), ("exhausted", Json.bool exhausted),

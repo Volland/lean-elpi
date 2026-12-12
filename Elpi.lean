@@ -35,7 +35,8 @@ import Elpi.Std.Std
 /-!
 # LeanElpi
 
-A clean-room Lean 4 implementation of the ELPI dialect of λProlog. Architecture and
+A Lean 4 port of the ELPI dialect of λProlog, inspired by the OCaml ELPI of Claudio
+Sacerdoti Coen and Enrico Tassi. Architecture and
 design: `tg.md/` (start at `tg.md/overview.md`); requirements: `openspec/changes/`.
 -/
 

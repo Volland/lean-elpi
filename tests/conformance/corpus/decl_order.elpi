@@ -1,0 +1,8 @@
+% ELPI 1.18 accepts a type that is used before its kind declaration.
+type a t.
+typeabbrev u t.
+type b u.
+kind t type.
+pred show i:t.
+show X :- print X.
+main :- show a, show b.

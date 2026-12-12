@@ -68,10 +68,6 @@ restriction3.elpi:2:0: 'mode' is unsupported in this milestone
 
 notation.elpi:13:0: term expected, found '~'
 
-## pnf
-
-pnf.elpi:86:26: expected ')' but found '\'
-
 ## holp
 
 holp/main.mod:19:42: unexpected character '`'
@@ -166,7 +162,7 @@ w.elpi:18:7: expected '.' but found '==>'
 
 ## uvar_keyword
 
-uvar_chr.elpi:2:9: unknown type 'term'
+uvar_chr.elpi:10:8: undeclared constant 'uvar'
 
 ## impl_order
 
@@ -230,7 +226,7 @@ runs but the query fails (main returns Failure)
 
 ## variadic_declare_constraints
 
-variadic_declare_constraints.elpi:1:9: unknown type 'tm'
+variadic_declare_constraints.elpi:4:2: declare_constraint is applied to 3 arguments but its type prop -> (list any) -> prop takes 2
 
 ## notation_error
 
