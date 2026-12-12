@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.5 — 2026-12-12
+
 Two ELPI 1.18 gaps closed and the upstream ELPI 3.9 to 4.0 additions that keep every 1.18 program (OpenSpec change `add-upstream-extensions`).
 
 ### Added
