@@ -19,7 +19,7 @@ Add LeanElpi as a Lake dependency (Lean 4.35.0, no Mathlib needed):
 
 ```lean
 -- lakefile.lean
-require «lean-elpi» from git "https://github.com/Volland/lean-elpi" @ "v0.4.5"
+require «lean-elpi» from git "https://github.com/Volland/lean-elpi" @ "v0.4.6"
 ```
 
 or in `lakefile.toml`:
@@ -28,7 +28,7 @@ or in `lakefile.toml`:
 [[require]]
 name = "lean-elpi"
 git = "https://github.com/Volland/lean-elpi"
-rev = "v0.4.5"
+rev = "v0.4.6"
 ```
 
 Then `import Elpi`:

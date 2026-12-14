@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.6 — 2026-12-14
 
 Judgment families the caller defines (OpenSpec change `add-given-judgment-families`).
 
