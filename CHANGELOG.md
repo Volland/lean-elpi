@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+Judgment families the caller defines (OpenSpec change `add-given-judgment-families`).
+
+### Added
+- `#given <family> = <LeanFn>.` in an `#lf` file binds a judgment family to a Lean function into `Prop`. `lf_export` emits no inductive for it, applies `<LeanFn>` where it occurs, and rejects a constant that targets it, naming the constant. A signature without `#given` exports byte for byte as before.
+- Leaf proofs from the caller: `certifyProof` takes `leaf : Expr → Option Expr`. Where a recorded proof reaches an atom of a given family, the certificate uses what `leaf` returns; `none` fails the certificate naming the atom and adds nothing. `LExp.leaf` and `LExp.leaves` list the atoms in order of first use without repeats.
+- Through `Elpi.Host`: `lfExportSource`, `lfCertify` and `LFCertificate`; `LFResult` carries the goal's family and arguments and the proof as engine terms.
+- `tests/LF/Given.lean`.
+
 ## 0.4.5 — 2026-12-12
 
 Two ELPI 1.18 gaps closed and the upstream ELPI 3.9 to 4.0 additions that keep every 1.18 program (OpenSpec change `add-upstream-extensions`).

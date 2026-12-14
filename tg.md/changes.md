@@ -45,6 +45,15 @@ Depends on all three earlier changes. Capability: `elpi-lf`. Its design document
 - status:: implemented
 - milestone:: LF
 
+## add-given-judgment-families
+
+Judgment families the caller defines: `#given`, leaf proofs from the caller, and the leaves of a derivation, with LF export and certificates through the host API.
+
+Capabilities: `elpi-lf` and `elpi-host-api`. Files: `openspec/changes/add-given-judgment-families/`. Its consumer is Metastrudel's certified checking.
+
+- status:: implemented
+- milestone:: LF
+
 ## add-lean-interop
 
 The type bridge: parametric and recursive `deriving Elpi`, `elpi_data`, `elpi_extern`, `#elpi_signature`, and the builtins `lean.env.indt` and `lean.add_inductive`.

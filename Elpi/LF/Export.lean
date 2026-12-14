@@ -21,12 +21,21 @@ inductive LExp where
   | app (c : String) (args : Array LExp)
   | nat (n : Nat)
   | loc (name : String)
+  /-- The proof of an atom of a `#given` family, to be supplied by the caller (`leaf`). -/
+  | leaf (atom : LExp)
   deriving Inhabited, BEq
 
 partial def LExp.src : LExp → String
   | .app c as => "(@" ++ c ++ (as.foldl (fun s a => s ++ " " ++ a.src) "") ++ ")"
   | .nat n => toString n
   | .loc n => "«" ++ n ++ "»"
+  | .leaf a => "(leaf " ++ a.src ++ ")"
+
+/-- The atoms whose proofs the caller supplies, in order of first use, without repeats. -/
+partial def LExp.leaves : LExp → Array LExp → Array LExp
+  | .app _ as, acc => as.foldl (fun acc a => a.leaves acc) acc
+  | .leaf a, acc => if acc.contains a then acc else acc.push a
+  | _, acc => acc
 
 /-! ### The export plan -/
 
@@ -134,6 +143,15 @@ def mkPlan (sig : LFSig) : Except LFError Plan := do
         | some (h', ps') => unless h == h' && ps == ps' do throw (bad c "hypotheses of two different families")
         p := { p with ctxual := (p.ctxual.insert f).insert h }
       | _ => throw (bad c "a premise that is neither atomic nor a simple hypothetical")
+  -- given families: no rules of their own, and not indexed by a context or by binders
+  for c in sig.order do
+    let some t := sig.consts[c]? | continue
+    if let some f := t.target then
+      if sig.given.contains f then throw (bad c s!"a constant of the given family {f}, which the caller defines")
+  for (f, _) in sig.given.toList do
+    if p.ctxual.contains f then throw (bad f "a given family indexed by a context")
+    if let some (h, _) := p.hyp then
+      if h == f then throw (bad f "the assumption family cannot be given")
   return p
 
 /-! ### Translating objects -/
@@ -244,6 +262,8 @@ def atomL (env : TEnv) (eig : Eig) (depth : Nat) (ctx : LExp) (f : String) (args
   let mut out : Array LExp := #[]
   if p.ctxual.contains f then out := #[scopeAt env.scope0 eig.size, ctx]
   for a in args do out := out.push (← tmL env eig depth a)
+  -- a given family is the caller's Lean function
+  if let some fn := p.sig.given[f]? then return .app fn out
   return .app (p.q f) out
 
 /-- Extend the context by one hypothetical premise; returns the new context and eigenvar. -/
@@ -397,7 +417,8 @@ def exportSource (sig : LFSig) : Except LFError String := do
     out := out ++ s!"  | here \{n : Nat} \{Γ : Ctx n}{binders} : Lookup (Ctx.snoc Γ{names}) Var.zero{names}\n"
     out := out ++ s!"  | there \{n : Nat} \{Γ : Ctx n} \{x : Var n}{binders}{binders2} : Lookup Γ x{names} → Lookup (Ctx.snoc Γ{names2}) (Var.succ x){names}\n"
   -- judgment families
-  let jfams := sig.order.filter fun f => sig.role? f == some .judgment && sig.families.contains f
+  let jfams := sig.order.filter fun f =>
+    sig.role? f == some .judgment && sig.families.contains f && !sig.given.contains f
   let multi := jfams.size > 1
   if multi then out := out ++ "mutual\n"
   for f in jfams do
@@ -436,6 +457,7 @@ partial def LExp.normBridge (fns : Std.HashMap String (Nat × (Array Nat → Nat
         | none => .app c as
       else .app c as
     | none => .app c as
+  | .leaf a => .leaf (LExp.normBridge fns a)
   | e => e
 
 /-! ### Certificates: proof terms as explicit constructor applications -/
@@ -483,6 +505,20 @@ partial def proofL (p : Plan) (syms : Symbols) (recheck : Bool) (norm : LExp →
     return (proof, concl)
   | .const c =>
     let name := syms.name c
+    if name == "lf.leaf" then
+      -- a host atom of a given family: the caller supplies its proof
+      let [.const fc, items] := args.toList | throw "a malformed lf.leaf in the proof term"
+      let fam := syms.name fc
+      let some fn := p.sig.given[fam]? | throw s!"the atom of {fam} is host-answered but {fam} is not a given family"
+      let rec listOf : Term → Except String (List Term)
+        | .const n => if syms.name n == "[]" then .ok [] else .error "a malformed list in lf.leaf"
+        | .app (.const n) #[x, rest] =>
+          if syms.name n == "::" then do return x :: (← listOf rest) else .error "a malformed list in lf.leaf"
+        | _ => .error "a malformed list in lf.leaf"
+      let xs ← listOf items
+      let envL : TEnv := { plan := p, syms, base := 0, scope0 := sc pc.eig.size, inst := fun _ => none }
+      let atom := LExp.app fn (← xs.toArray.mapM (tmL envL pc.eig depth))
+      return (.leaf atom, atom)
     let some ty := p.sig.consts[name]? | throw s!"{name} is not a constant of the signature"
     let some j := ty.target | throw s!"{name} has no result family"
     let (binders, hd) := peelPi ty

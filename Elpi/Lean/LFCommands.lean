@@ -133,13 +133,19 @@ private def programOf (stx : Syntax) (sig : LFSig) : CommandElabM CompiledProgra
         | .ok thm => Elpi.elabText thm
         | .error m => logWarningAt stx s!"no proof of totality of {td.fam} was built: {m}"
 
-/-- The Lean expression of a translated certificate part. -/
-partial def _root_.Elpi.LF.LExp.toExpr : LExp → Except String Expr
+/-- The Lean expression of a translated certificate part. `leaf` gives the proof of an atom of a
+`#given` family; `none` fails the certificate, naming the atom. -/
+partial def _root_.Elpi.LF.LExp.toExpr (leaf : Expr → Option Expr := fun _ => none) : LExp → Except String Expr
   | .app c as => do
-    let args ← as.mapM Elpi.LF.LExp.toExpr
+    let args ← as.mapM (Elpi.LF.LExp.toExpr leaf)
     return mkAppN (mkConst c.toName) args
   | .nat n => .ok (mkRawNatLit n)
   | .loc n => .error s!"unresolved local {n}"
+  | .leaf a => do
+    let ae ← Elpi.LF.LExp.toExpr leaf a
+    match leaf ae with
+    | some e => .ok e
+    | none => .error s!"no proof was given for the atom {a.src} of a given family"
 
 /-- Add a theorem to the environment through the kernel. -/
 def addTheorem (name : Name) (type value : Expr) : CoreM Unit := do
@@ -152,7 +158,7 @@ def addTheorem (name : Name) (type value : Expr) : CoreM Unit := do
 /-- Certify `proof` as a theorem `name` stating `fam args`; `recheck` runs the LF re-check
 before the kernel sees the term. -/
 def certifyProof (sig : LFSig) (syms : Symbols) (name : Name) (fam : String) (args : Array Term)
-    (proof : Term) (recheck : Bool := true) : CoreM Unit := do
+    (proof : Term) (recheck : Bool := true) (leaf : Expr → Option Expr := fun _ => none) : CoreM Unit := do
   if debug.skipKernelTC.get (← getOptions) then
     throwError "refusing to certify while kernel checking is disabled (debug.skipKernelTC)"
   let fns ← bridgeFns sig
@@ -162,7 +168,7 @@ def certifyProof (sig : LFSig) (syms : Symbols) (name : Name) (fam : String) (ar
   match certificate sig syms fam args proof recheck (LExp.normBridge byLean) with
   | .error e => throwError "{e.msg}"
   | .ok (stmt, pr) =>
-    match stmt.toExpr, pr.toExpr with
+    match stmt.toExpr leaf, pr.toExpr leaf with
     | .ok t, .ok v => addTheorem name t v
     | .error m, _ | _, .error m => throwError "{m}"
 

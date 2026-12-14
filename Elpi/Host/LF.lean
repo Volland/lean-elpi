@@ -1,5 +1,6 @@
 import Elpi.Host
 import Elpi.LF.ProofTerm
+import Elpi.LF.Export
 
 /-!
 # LF solves with host judgments
@@ -68,6 +69,12 @@ structure LFResult where
   bindings : Array (String × ResultTerm)
   /-- The fuel used, which counts as in any run: a host judgment is one step. -/
   used : Nat
+  /-- The goal's family and its instantiated index arguments, and the proof as engine terms
+  (what `lfCertify` translates). -/
+  fam : String := ""
+  goalArgs : Array Term := #[]
+  rawProof : Term := default
+  syms : Symbols := Symbols.initial
 
 /-- The `Builtin IO` of a host judgment: rows from the function, each wrapped with its leaf
 proof. -/
@@ -131,7 +138,11 @@ partial def lfSolveIO (fn : LFHostFn) (lp : LFProgram) (goal : String) (fuel : N
                 leaves := leaves.map (ResultTerm.ofTerm prep.syms)
                 bindings := (prep.names.toList.drop 1).toArray.map fun (n, u) =>
                   (n, ResultTerm.ofTerm prep.syms (st.zonk (.uvar u #[]) 0))
-                used := fuel - M'.totalFuel })
+                used := fuel - M'.totalFuel
+                fam := fam
+                goalArgs := (tmpl.map (Term.renameCVars vars 0)).map (st.zonk · 0)
+                rawProof := proof
+                syms := prep.syms })
           else loop M'
         | .exhausted cutoff left _ =>
           match strategy.next? cutoff with
@@ -141,5 +152,33 @@ partial def lfSolveIO (fn : LFHostFn) (lp : LFProgram) (goal : String) (fuel : N
         | .error e => return .error (.engine e)
       loop M0
     go st0 prep.machine
+
+/-! ### Exporting and certifying a solve
+
+The Lean export of a signature and the certificate of an answer, through the host API. A `#given`
+family is the caller's Lean function: its atoms are leaves of the proof, and `lfCertify` asks
+the caller (through `LExp.leaf`) for each leaf's proof, which the caller supplies when it builds the
+Lean term. -/
+
+/-- The Lean source of the signature: one inductive per syntax family and per judgment family
+that is not `#given`, and one constructor per constant. Independent of how a given function is
+defined. -/
+-- @tg: implements:: [[openspec:elpi-host-api#LF export and certificates through the host API]]
+def lfExportSource (lp : LFProgram) : Except Error String :=
+  (exportSource lp.sig).mapError fun e => .engine (.load (toString e))
+
+/-- A certificate of an answer: the statement and the proof as explicit constructor
+applications, and the atoms of `#given` families the proof relies on (its leaves), in order of
+first use without repeats. -/
+structure LFCertificate where
+  statement : LExp
+  proof : LExp
+  leaves : Array LExp
+
+-- @tg: implements:: [[openspec:elpi-host-api#LF export and certificates through the host API]]
+def lfCertify (lp : LFProgram) (r : LFResult) : Except Error LFCertificate := do
+  let (st, pr) ← (certificate lp.sig r.syms r.fam r.goalArgs r.rawProof (recheck := false)).mapError
+    fun e => .engine (.load e.msg)
+  return { statement := st, proof := pr, leaves := pr.leaves #[] }
 
 end Elpi.Host

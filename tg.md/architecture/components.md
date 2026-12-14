@@ -208,6 +208,8 @@ The stable surface for programs that embed LeanElpi as a library, behind one mod
 
 It offers predicate signatures, multi-unit loading with located errors and host libraries for `accumulate`, goals built from terms or parsed from text, resumable fuel slices with structured result terms, bulk facts as terms, a public clause AST and the names a host must not generate.
 
+LF signatures load with host-answered judgments (`lfLoad`, `lfSolveIO`), and `lfExportSource` and `lfCertify` give the Lean source and the certificate of an answer, with its leaves, through the same module.
+
 The clause AST is also available parse-only (`parseAst`, `parseGoalAst`), which reports every construct it does not represent with its position instead of dropping it, and prints back to ELPI source (`Ast.*.print`) that parses to the same AST.
 
 - module:: Elpi.Host
@@ -334,6 +336,8 @@ The module also holds the bridge hook and the query driver; erasure for plain pr
 ## LF export
 
 Compiles LF signatures in the exportable fragment to Lean inductive families, and proof terms to fully explicit constructor applications that the kernel checks as certificates. Source: `Elpi/LF/Export.lean`.
+
+A judgment family bound with `#given <family> = <LeanFn>.` is the caller's: the export emits no inductive for it, applies `<LeanFn>` where it occurs, rejects a constant that targets it, and turns each atom of it in a proof into a `leaf` that the caller proves. The export does not depend on how `<LeanFn>` is defined.
 
 `examples/lf/StlcExport.lean` is the hand-written target for the `stlc` signature; it passes the kernel with no axioms, which validates the encoding chosen in [[decisions#Well-scoped export with explicit contexts]].
 

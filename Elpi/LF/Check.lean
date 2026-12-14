@@ -78,6 +78,9 @@ structure LFSig where
   /-- The argument names of each `#total` call pattern. -/
   totalArgs : Std.HashMap String (Array String) := {}
   bridges : Std.HashMap String Bridge := {}
+  /-- Judgment families the caller defines: `#given fam = LeanFn.` binds `fam` to a Lean function
+  returning `Prop`; the export emits no inductive for it. -/
+  given : Std.HashMap String String := {}
   strategy : Option (String × Option Nat) := none
   /-- Positions of declarations, for diagnostics. -/
   positions : Std.HashMap String Pos := {}
@@ -822,7 +825,25 @@ def loadSource (name file src : String) : Except LFError LFSig := do
                             order := sig.order.push n, positions := sig.positions.insert n d.pos,
                             bridges := sig.bridges.insert n { lfName := n, leanName := l } }
         | _, _ => throw { decl := "", pos := d.pos, msg := "#bridge expects `<lf> = <Lean>` or `<c> : <A> = <LeanFn>`" }
+      | "given" =>
+        -- `#given <family> = <LeanFn>.`
+        let toks := d.toks.toList.map (·.tok)
+        match toks with
+        | [Parser.Tok.ident f, Parser.Tok.sym "=", Parser.Tok.ident l]
+        | [Parser.Tok.ident f, Parser.Tok.sym "=", Parser.Tok.var l] =>
+          if sig.given.contains f then
+            throw { decl := f, pos := d.pos, msg := s!"#given: {f} is already bound" }
+          sig := { sig with given := sig.given.insert f l, positions := sig.positions.insert (f ++ "#given") d.pos }
+        | _ => throw { decl := "", pos := d.pos, msg := "#given expects `<family> = <LeanFn>`" }
       | other => throw { decl := "", pos := d.pos, msg := s!"unknown directive #{other}" }
-  return inferRoles sig
+  let sig' := inferRoles sig
+  -- a given family is a declared judgment family
+  for (f, _) in sig'.given.toList do
+    let pos := (sig'.positions[f ++ "#given"]?).getD default
+    match sig'.families[f]? with
+    | none => throw { decl := f, pos, msg := s!"#given: {f} is not a family of the signature" }
+    | some (_, .syn) => throw { decl := f, pos, msg := s!"#given: {f} is a syntax family, not a judgment family" }
+    | some (_, .judgment) => pure ()
+  return sig'
 
 end Elpi.LF
