@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Why λProlog · LeanElpi</title>
 <meta name="description" content="What λProlog adds to Prolog, and where ELPI and LeanElpi fit.">
-<link rel="stylesheet" href="/lean-elpi/assets/style.css">
+<link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
-<a class="brand" href="/lean-elpi/">Lean<span>Elpi</span></a>
-<nav><a href="/lean-elpi/">Home</a><a href="/lean-elpi/book/" aria-current=page>Book</a><a href="/lean-elpi/blog/">Blog</a><a href="/lean-elpi/credits/">Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
+<a class="brand" href="/">Lean<span>Elpi</span></a>
+<nav><a href="/">Home</a><a href="/book/" aria-current=page>Book</a><a href="/blog/">Blog</a><a href="/credits/">Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
 </div></header>
 <main class="wrap prose">
-<aside class="toc"><strong>The book</strong><ol><li><a href="/lean-elpi/book/why-lambda-prolog/" aria-current=page>Why λProlog</a></li><li><a href="/lean-elpi/book/getting-started/">Getting started</a></li><li><a href="/lean-elpi/book/first-programs/">Terms, clauses and search</a></li><li><a href="/lean-elpi/book/higher-order/">Higher-order programming</a></li><li><a href="/lean-elpi/book/types-and-modes/">Types and modes</a></li><li><a href="/lean-elpi/book/constraints/">Constraints and CHR</a></li><li><a href="/lean-elpi/book/standalone/">Using it standalone</a></li><li><a href="/lean-elpi/book/inside-lean/">Using it inside Lean</a></li><li><a href="/lean-elpi/book/interop/">Sharing types between Lean and λProlog</a></li><li><a href="/lean-elpi/book/lf/">Certified proof search with LF</a></li><li><a href="/lean-elpi/book/neuro-symbolic/">Higher-order logic and neuro-symbolic systems</a></li><li><a href="/lean-elpi/book/bindings/">From Python, Node.js and Rust</a></li></ol></aside>
+<aside class="toc"><strong>The book</strong><ol><li><a href="/book/why-lambda-prolog/" aria-current=page>Why λProlog</a></li><li><a href="/book/getting-started/">Getting started</a></li><li><a href="/book/first-programs/">Terms, clauses and search</a></li><li><a href="/book/higher-order/">Higher-order programming</a></li><li><a href="/book/types-and-modes/">Types and modes</a></li><li><a href="/book/constraints/">Constraints and CHR</a></li><li><a href="/book/standalone/">Using it standalone</a></li><li><a href="/book/inside-lean/">Using it inside Lean</a></li><li><a href="/book/interop/">Sharing types between Lean and λProlog</a></li><li><a href="/book/lf/">Certified proof search with LF</a></li><li><a href="/book/neuro-symbolic/">Higher-order logic and neuro-symbolic systems</a></li><li><a href="/book/bindings/">From Python, Node.js and Rust</a></li></ol></aside>
 <article><h1 id="why-prolog">Why λProlog</h1>
 <p>Prolog is good at search over first-order data. It is awkward as soon as the data has binders, such as the λ in a λ-term, the ∀ in a formula, or the <code>fun</code> in a Lean expression. λProlog fixes this by making binders part of the language.</p>
 <h2 id="prolog-plus-terms-plus-two-new-goals">Prolog plus λ-terms plus two new goals</h2>
@@ -23,15 +23,15 @@
 <h2 id="elpi">ELPI</h2>
 <p>ELPI is an extended, fast implementation of λProlog by the Inria and Coq-Elpi community. It adds modes (<code>i:</code> and <code>o:</code> annotations), constraint handling rules, and a rich standard library. Coq-Elpi uses it to write Coq plugins and tactics.</p>
 <h2 id="leanelpi">LeanElpi</h2>
-<p>LeanElpi is a Lean 4 port of the ELPI 1.18 dialect, inspired by the OCaml <a href="https://github.com/LPCIC/elpi">ELPI</a> of Claudio Sacerdoti Coen and Enrico Tassi. It follows ELPI's language, learned from its runtime and runs its test programs; the <a href="/lean-elpi/credits/">credits page</a> says what it owes to them. It exists for three reasons.</p>
+<p>LeanElpi is a Lean 4 port of the ELPI 1.18 dialect, inspired by the OCaml <a href="https://github.com/LPCIC/elpi">ELPI</a> of Claudio Sacerdoti Coen and Enrico Tassi. It follows ELPI's language, learned from its runtime and runs its test programs; the <a href="/credits/">credits page</a> says what it owes to them. It exists for three reasons.</p>
 <ul><li><strong>Embedding.</strong> Lean's own metaprogramming is powerful but low-level. A declarative language with binders is a better fit for many tactics and program transformations.</li><li><strong>Trust.</strong> A search engine can be wrong. In Lean, the kernel can check what the engine finds.</li><li><strong>Portability.</strong> The engine is plain Lean, with no foreign code, so it runs wherever Lean does.</li></ul>
 <p>The engine is generic over a backtracking monad. It works as a pure library, from a command-line binary, and inside <code>MetaM</code>.</p>
 <h2 id="what-this-book-covers">What this book covers</h2>
-<ul><li>the language: <a href="/lean-elpi/book/first-programs/">terms and clauses</a>, <a href="/lean-elpi/book/higher-order/">higher-order programming</a>, <a href="/lean-elpi/book/types-and-modes/">types and modes</a>, <a href="/lean-elpi/book/constraints/">constraints</a>;</li><li>the tool: <a href="/lean-elpi/book/standalone/">standalone use</a> and <a href="/lean-elpi/book/inside-lean/">use inside Lean</a>;</li><li>the LF layer: <a href="/lean-elpi/book/lf/">certified proof search</a>;</li><li>the bigger picture: <a href="/lean-elpi/book/neuro-symbolic/">higher-order logic and neuro-symbolic systems</a>.</li></ul></article><nav class="pager"><span></span><a href="/lean-elpi/book/getting-started/">Getting started →</a></nav>
+<ul><li>the language: <a href="/book/first-programs/">terms and clauses</a>, <a href="/book/higher-order/">higher-order programming</a>, <a href="/book/types-and-modes/">types and modes</a>, <a href="/book/constraints/">constraints</a>;</li><li>the tool: <a href="/book/standalone/">standalone use</a> and <a href="/book/inside-lean/">use inside Lean</a>;</li><li>the LF layer: <a href="/book/lf/">certified proof search</a>;</li><li>the bigger picture: <a href="/book/neuro-symbolic/">higher-order logic and neuro-symbolic systems</a>.</li></ul></article><nav class="pager"><span></span><a href="/book/getting-started/">Getting started →</a></nav>
 </main>
 <footer><div class="wrap">
-<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/lean-elpi/credits/">credits</a>.</p>
-<p><a href="/lean-elpi/impressum/">Impressum</a> · <a href="/lean-elpi/datenschutz/">Datenschutz</a> · <a href="/lean-elpi/agb/">AGB</a></p>
+<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/credits/">credits</a>.</p>
+<p><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a> · <a href="/agb/">AGB</a></p>
 </div></footer>
 </body>
 </html>

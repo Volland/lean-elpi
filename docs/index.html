@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>λProlog in Lean 4 · LeanElpi</title>
 <meta name="description" content="LeanElpi is a native Lean 4 implementation of ELPI (λProlog) with kernel-checked proof search.">
-<link rel="stylesheet" href="/lean-elpi/assets/style.css">
+<link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
-<a class="brand" href="/lean-elpi/">Lean<span>Elpi</span></a>
-<nav><a href="/lean-elpi/" aria-current=page>Home</a><a href="/lean-elpi/book/">Book</a><a href="/lean-elpi/blog/">Blog</a><a href="/lean-elpi/credits/">Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
+<a class="brand" href="/">Lean<span>Elpi</span></a>
+<nav><a href="/" aria-current=page>Home</a><a href="/book/">Book</a><a href="/blog/">Blog</a><a href="/credits/">Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
 </div></header>
 <main class="wrap">
 
@@ -19,9 +19,9 @@
 <h1>λProlog, natively in Lean 4</h1>
 <p class="lead">LeanElpi is a Lean 4 port of ELPI, the extended λProlog, inspired by the OCaml ELPI of Claudio Sacerdoti Coen and Enrico Tassi. Write logic programs over higher-order terms, run them from the command line or inside Lean, and have the Lean kernel check the proofs they find.</p>
 <div class="btns">
-<a class="btn" href="/lean-elpi/book/getting-started/">Get started</a>
-<a class="btn alt" href="/lean-elpi/book/">Read the book</a>
-<a class="btn alt" href="/lean-elpi/blog/architecture/">How it is built</a>
+<a class="btn" href="/book/getting-started/">Get started</a>
+<a class="btn alt" href="/book/">Read the book</a>
+<a class="btn alt" href="/blog/architecture/">How it is built</a>
 </div>
 </section>
 
@@ -43,7 +43,7 @@
 <div><b>4 Solvers</b>delayed goals, CHR, native handlers, unification hooks</div><div class="arrow">→</div>
 <div><b>5 Lean</b>reflection, tactics, commands, kernel</div>
 </div>
-<p>The engine is a small interpreter with its state in persistent data structures, so backtracking is just keeping an older version of the state. Unification variables are scoped by de Bruijn levels, which keeps unification inside the decidable pattern fragment. Everything above the engine is optional: use the engine as a library, as a command-line tool, or inside Lean. Read <a href="/lean-elpi/blog/architecture/">the architecture article</a> for the details.</p>
+<p>The engine is a small interpreter with its state in persistent data structures, so backtracking is just keeping an older version of the state. Unification variables are scoped by de Bruijn levels, which keeps unification inside the decidable pattern fragment. Everything above the engine is optional: use the engine as a library, as a command-line tool, or inside Lean. Read <a href="/blog/architecture/">the architecture article</a> for the details.</p>
 </section>
 
 <section>
@@ -56,7 +56,7 @@ type arr ty -&gt; ty -&gt; ty.     type nat ty.
 pred of i:tm, o:ty.
 of (app M N) B :- of M (arr A B), of N A.
 of (lam F) (arr A B) :- pi x\ of x A =&gt; of (F x) B.</code></pre>
-<p>Run it with <code>lean-elpi</code>, or inside Lean with <code>#elpi</code>. The <a href="/lean-elpi/book/getting-started/">getting-started chapter</a> shows both.</p>
+<p>Run it with <code>lean-elpi</code>, or inside Lean with <code>#elpi</code>. The <a href="/book/getting-started/">getting-started chapter</a> shows both.</p>
 </section>
 
 <section>
@@ -91,7 +91,7 @@ of (lam F) (arr A B) :- pi x\ of x A =&gt; of (F x) B.</code></pre>
 <div><b>3 libleanelpi</b>seven C functions, program handles, JSON answers</div><div class="arrow">→</div>
 <div><b>4 Engine</b>the ELPI machine and the Lean runtime, shipped inside the package</div>
 </div>
-<p>Load a program once, add clauses, and run as many queries as you like. Programs are immutable values, so adding a clause never disturbs a program that other threads are using. Install with <code>pip install leanelpi</code> or <code>npm install @lean-elpi/leanelpi</code>; Rust users add the crate and the native library. <a href="/lean-elpi/book/bindings/">Read how it works and see the examples</a>.</p>
+<p>Load a program once, add clauses, and run as many queries as you like. Programs are immutable values, so adding a clause never disturbs a program that other threads are using. Install with <code>pip install leanelpi</code> or <code>npm install @lean-elpi/leanelpi</code>; Rust users add the crate and the native library. <a href="/book/bindings/">Read how it works and see the examples</a>.</p>
 <pre><code>from leanelpi import Program
 
 p = Program("pred n o:int.\nn 1.\nn 2.")
@@ -100,19 +100,19 @@ p = Program("pred n o:int.\nn 1.\nn 2.")
 
 <section>
 <h2>Standing on ELPI's shoulders</h2>
-<p>LeanElpi would not exist without <a href="https://github.com/LPCIC/elpi">ELPI</a>, the Embeddable λProlog Interpreter by <strong>Claudio Sacerdoti Coen</strong> and <strong>Enrico Tassi</strong>, with Cvetan Dunchev, Ferruccio Guidi, Marco Maggesi and Davide Fissore. LeanElpi follows ELPI's language, borrowed the designs of its runtime, runs its test programs, and uses ELPI 1.18.2 as the oracle that decides what a program means. It is a port inspired by their work, not a clean-room implementation. <a href="/lean-elpi/credits/">Credits and the exact versions</a>.</p>
+<p>LeanElpi would not exist without <a href="https://github.com/LPCIC/elpi">ELPI</a>, the Embeddable λProlog Interpreter by <strong>Claudio Sacerdoti Coen</strong> and <strong>Enrico Tassi</strong>, with Cvetan Dunchev, Ferruccio Guidi, Marco Maggesi and Davide Fissore. LeanElpi follows ELPI's language, borrowed the designs of its runtime, runs its test programs, and uses ELPI 1.18.2 as the oracle that decides what a program means. It is a port inspired by their work, not a clean-room implementation. <a href="/credits/">Credits and the exact versions</a>.</p>
 </section>
 
 <section>
 <h2>Why higher-order logic</h2>
-<p>Programs, proofs and formulas have binders. A logic language that understands binders can manipulate them safely, and a system that records its derivations can hand them to a trusted checker. That combination is useful whenever a learned component proposes and a symbolic one must verify. The book chapter <a href="/lean-elpi/book/neuro-symbolic/">Higher-order logic and neuro-symbolic systems</a> makes the case.</p>
+<p>Programs, proofs and formulas have binders. A logic language that understands binders can manipulate them safely, and a system that records its derivations can hand them to a trusted checker. That combination is useful whenever a learned component proposes and a symbolic one must verify. The book chapter <a href="/book/neuro-symbolic/">Higher-order logic and neuro-symbolic systems</a> makes the case.</p>
 </section>
 </div>
 
 </main>
 <footer><div class="wrap">
-<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/lean-elpi/credits/">credits</a>.</p>
-<p><a href="/lean-elpi/impressum/">Impressum</a> · <a href="/lean-elpi/datenschutz/">Datenschutz</a> · <a href="/lean-elpi/agb/">AGB</a></p>
+<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/credits/">credits</a>.</p>
+<p><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a> · <a href="/agb/">AGB</a></p>
 </div></footer>
 </body>
 </html>

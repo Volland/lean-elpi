@@ -10,7 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "site" / "content"
 OUT = ROOT / "docs"
-BASE = "/lean-elpi"  # GitHub Pages project path
+BASE = ""  # site is served at the root of its custom domain
+CNAME = "lean-elpi.lean4knowledge.com"
 REPO = "https://github.com/Volland/lean-elpi"
 
 # ---------------------------------------------------------------- markdown
@@ -206,6 +207,7 @@ def main():
     for slug in ("credits", "impressum", "datenschutz", "agb"):
         m, body = front((SRC / f"{slug}.md").read_text(encoding="utf-8"))
         write(f"{slug}/index.html", page(m["title"], f"<article>{md(body)}</article>", f"/{slug}/"))
+    write("CNAME", CNAME + "\n")
     write("404.html", page("Not found", "<h1>Page not found</h1><p><a href=\"" + BASE + "/\">Back to the home page</a></p>", "/"))
     print("built", sum(1 for _ in OUT.rglob("*.html")), "pages")
 

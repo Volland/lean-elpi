@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Catching up with ELPI 4 · LeanElpi</title>
 <meta name="description" content="Upstream ELPI reached v4.1.1. We read what changed since 3.9, took the additions that keep every ELPI 1.18 program, closed two 1.18 gaps, credited ELPI&#x27;s authors properly, pinned every version, and measured again. LeanElpi passes 53 of 114 upstream tests and is 2.3 times slower than ELPI by geometric mean.">
-<link rel="stylesheet" href="/lean-elpi/assets/style.css">
+<link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
-<a class="brand" href="/lean-elpi/">Lean<span>Elpi</span></a>
-<nav><a href="/lean-elpi/">Home</a><a href="/lean-elpi/book/">Book</a><a href="/lean-elpi/blog/" aria-current=page>Blog</a><a href="/lean-elpi/credits/">Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
+<a class="brand" href="/">Lean<span>Elpi</span></a>
+<nav><a href="/">Home</a><a href="/book/">Book</a><a href="/blog/" aria-current=page>Blog</a><a href="/credits/">Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
 </div></header>
 <main class="wrap prose">
 
@@ -31,11 +31,11 @@
 <h2 id="compatibility">Compatibility</h2>
 <table><thead><tr><th>Suite</th><th>Before</th><th>Now</th></tr></thead><tbody><tr><td>Conformance corpus, compared with ELPI 1.18.2</td><td>38 of 40, 2 known divergences</td><td>40 of 42, the same 2</td></tr><tr><td>ELPI's own test registry</td><td>52 of 114, 45 skipped</td><td>53 of 114, 0 unexplained failures</td></tr><tr><td>Lean tests (<code>lake test</code>)</td><td>pass</td><td>pass, with one test per new scenario</td></tr></tbody></table>
 <h2 id="performance">Performance</h2>
-<p>Median wall time of three runs in seconds on an Apple M2 Max, against ELPI 1.18.2 built with OCaml 4.14.2. The fifth column is LeanElpi 0.3.3 in October, for comparison, and the last is peak memory, ELPI then LeanElpi, in MB. Teyjus was not installed for this run; its October numbers are in <a href="/lean-elpi/blog/every-performance-program-runs/">the earlier post</a>.</p>
+<p>Median wall time of three runs in seconds on an Apple M2 Max, against ELPI 1.18.2 built with OCaml 4.14.2. The fifth column is LeanElpi 0.3.3 in October, for comparison, and the last is peak memory, ELPI then LeanElpi, in MB. Teyjus was not installed for this run; its October numbers are in <a href="/blog/every-performance-program-runs/">the earlier post</a>.</p>
 <table><thead><tr><th>Program</th><th>ELPI 1.18.2</th><th>LeanElpi</th><th>LeanElpi / ELPI</th><th>LeanElpi in October</th><th>Peak MB</th></tr></thead><tbody><tr><td>cbv</td><td>1.69</td><td>0.42</td><td>0.2×</td><td>0.42</td><td>19 / 103</td></tr><tr><td>ackermann</td><td>0.08</td><td>0.04</td><td>0.5×</td><td>0.04</td><td>16 / 52</td></tr><tr><td>startup</td><td>0.07</td><td>0.04</td><td>0.5×</td><td>0.04</td><td>16 / 52</td></tr><tr><td>deep_index</td><td>0.07</td><td>0.04</td><td>0.5×</td><td>0.04</td><td>15 / 52</td></tr><tr><td>map_ho</td><td>0.07</td><td>0.04</td><td>0.6×</td><td>0.04</td><td>15 / 53</td></tr><tr><td>map_rbtree</td><td>1.42</td><td>1.33</td><td>0.9×</td><td>1.32</td><td>18 / 125</td></tr><tr><td>rev</td><td>0.17</td><td>0.17</td><td>1.0×</td><td>0.17</td><td>42 / 74</td></tr><tr><td>rev14</td><td>0.16</td><td>0.18</td><td>1.1×</td><td>0.17</td><td>46 / 74</td></tr><tr><td>church5</td><td>0.09</td><td>0.10</td><td>1.1×</td><td>0.09</td><td>17 / 60</td></tr><tr><td>set</td><td>1.20</td><td>1.35</td><td>1.1×</td><td>1.34</td><td>17 / 127</td></tr><tr><td>fib23</td><td>0.13</td><td>0.19</td><td>1.4×</td><td>0.18</td><td>15 / 68</td></tr><tr><td>nrev400</td><td>0.16</td><td>0.31</td><td>2.0×</td><td>0.31</td><td>15 / 110</td></tr><tr><td>zebra</td><td>0.62</td><td>1.54</td><td>2.5×</td><td>1.56</td><td>18 / 54</td></tr><tr><td>map_list</td><td>5.67</td><td>15.45</td><td>2.7×</td><td>14.83</td><td>18 / 1398</td></tr><tr><td>cbn</td><td>0.25</td><td>0.68</td><td>2.7×</td><td>0.68</td><td>21 / 203</td></tr><tr><td>dt_off</td><td>6.87</td><td>20.09</td><td>2.9×</td><td>20.45</td><td>15 / 110</td></tr><tr><td>queens</td><td>0.88</td><td>2.64</td><td>3.0×</td><td>2.67</td><td>133 / 192</td></tr><tr><td>map_list_opt</td><td>5.15</td><td>15.85</td><td>3.1×</td><td>14.79</td><td>17 / 1398</td></tr><tr><td>fast_mu</td><td>0.88</td><td>3.34</td><td>3.8×</td><td>3.41</td><td>18 / 54</td></tr><tr><td>mu</td><td>1.23</td><td>5.10</td><td>4.1×</td><td>5.19</td><td>17 / 104</td></tr><tr><td>crypt</td><td>2.17</td><td>9.39</td><td>4.3×</td><td>9.52</td><td>39 / 76</td></tr><tr><td>dt</td><td>0.93</td><td>4.07</td><td>4.4×</td><td>4.02</td><td>15 / 110</td></tr><tr><td>lambda3</td><td>0.28</td><td>1.31</td><td>4.6×</td><td>1.27</td><td>17 / 188</td></tr><tr><td>index2</td><td>1.09</td><td>5.89</td><td>5.4×</td><td>6.04</td><td>16 / 141</td></tr><tr><td>set_ho</td><td>0.33</td><td>1.95</td><td>5.9×</td><td>1.94</td><td>50 / 414</td></tr></tbody></table>
-<p>Over the 20 programs where ELPI takes more than 0.1 s, LeanElpi is 2.3 times slower by geometric mean (2.4 in October) and 5.9 times at worst. Two months of host API work and this change cost nothing measurable. The gap is where <a href="/lean-elpi/blog/what-we-took-from-elpi/">the last profile</a> left it: allocation and reference counting on first-order programs, and the 1.4 GB of <code>map_list</code>, where nothing reclaims variables in a long run.</p>
+<p>Over the 20 programs where ELPI takes more than 0.1 s, LeanElpi is 2.3 times slower by geometric mean (2.4 in October) and 5.9 times at worst. Two months of host API work and this change cost nothing measurable. The gap is where <a href="/blog/what-we-took-from-elpi/">the last profile</a> left it: allocation and reference counting on first-order programs, and the 1.4 GB of <code>map_list</code>, where nothing reclaims variables in a long run.</p>
 <h2 id="credits-and-versions">Credits, and versions</h2>
-<p>This work also corrects how LeanElpi describes itself. It was called a clean-room implementation. It is not: it is a Lean port inspired by the OCaml ELPI of Claudio Sacerdoti Coen and Enrico Tassi. It follows ELPI's language, borrowed the designs of its runtime, and runs its tests. The README, the book and the new <a href="/lean-elpi/credits/">credits page</a> now say so.</p>
+<p>This work also corrects how LeanElpi describes itself. It was called a clean-room implementation. It is not: it is a Lean port inspired by the OCaml ELPI of Claudio Sacerdoti Coen and Enrico Tassi. It follows ELPI's language, borrowed the designs of its runtime, and runs its tests. The README, the book and the new <a href="/credits/">credits page</a> now say so.</p>
 <p>The credits page also pins every version behind the numbers above: Lean 4.35.0, LeanElpi 0.4.4 plus this change, ELPI 1.18.2 on OCaml 4.14.2, and upstream v4.1.1 as reviewed. <code>scripts/install-oracle.sh</code> now installs exactly that oracle. Each benchmark result in <code>tests/bench/results/</code> records the versions it was measured with.</p>
 <h2 id="reproduce">Reproduce</h2>
 <pre><code class="language-bash">scripts/install-oracle.sh                 # ELPI 1.18.2 on OCaml 4.14.2
@@ -45,8 +45,8 @@ tests/upstream/run.sh lean                # 53 of 114
 python3 tests/bench/run.py --runs 3 --json out.json</code></pre></article>
 </main>
 <footer><div class="wrap">
-<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/lean-elpi/credits/">credits</a>.</p>
-<p><a href="/lean-elpi/impressum/">Impressum</a> · <a href="/lean-elpi/datenschutz/">Datenschutz</a> · <a href="/lean-elpi/agb/">AGB</a></p>
+<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/credits/">credits</a>.</p>
+<p><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a> · <a href="/agb/">AGB</a></p>
 </div></footer>
 </body>
 </html>

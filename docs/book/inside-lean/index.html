@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Using it inside Lean · LeanElpi</title>
 <meta name="description" content="Programs, queries, quotations, tactics and commands written in λProlog.">
-<link rel="stylesheet" href="/lean-elpi/assets/style.css">
+<link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
-<a class="brand" href="/lean-elpi/">Lean<span>Elpi</span></a>
-<nav><a href="/lean-elpi/">Home</a><a href="/lean-elpi/book/" aria-current=page>Book</a><a href="/lean-elpi/blog/">Blog</a><a href="/lean-elpi/credits/">Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
+<a class="brand" href="/">Lean<span>Elpi</span></a>
+<nav><a href="/">Home</a><a href="/book/" aria-current=page>Book</a><a href="/blog/">Blog</a><a href="/credits/">Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
 </div></header>
 <main class="wrap prose">
-<aside class="toc"><strong>The book</strong><ol><li><a href="/lean-elpi/book/why-lambda-prolog/">Why λProlog</a></li><li><a href="/lean-elpi/book/getting-started/">Getting started</a></li><li><a href="/lean-elpi/book/first-programs/">Terms, clauses and search</a></li><li><a href="/lean-elpi/book/higher-order/">Higher-order programming</a></li><li><a href="/lean-elpi/book/types-and-modes/">Types and modes</a></li><li><a href="/lean-elpi/book/constraints/">Constraints and CHR</a></li><li><a href="/lean-elpi/book/standalone/">Using it standalone</a></li><li><a href="/lean-elpi/book/inside-lean/" aria-current=page>Using it inside Lean</a></li><li><a href="/lean-elpi/book/interop/">Sharing types between Lean and λProlog</a></li><li><a href="/lean-elpi/book/lf/">Certified proof search with LF</a></li><li><a href="/lean-elpi/book/neuro-symbolic/">Higher-order logic and neuro-symbolic systems</a></li><li><a href="/lean-elpi/book/bindings/">From Python, Node.js and Rust</a></li></ol></aside>
+<aside class="toc"><strong>The book</strong><ol><li><a href="/book/why-lambda-prolog/">Why λProlog</a></li><li><a href="/book/getting-started/">Getting started</a></li><li><a href="/book/first-programs/">Terms, clauses and search</a></li><li><a href="/book/higher-order/">Higher-order programming</a></li><li><a href="/book/types-and-modes/">Types and modes</a></li><li><a href="/book/constraints/">Constraints and CHR</a></li><li><a href="/book/standalone/">Using it standalone</a></li><li><a href="/book/inside-lean/" aria-current=page>Using it inside Lean</a></li><li><a href="/book/interop/">Sharing types between Lean and λProlog</a></li><li><a href="/book/lf/">Certified proof search with LF</a></li><li><a href="/book/neuro-symbolic/">Higher-order logic and neuro-symbolic systems</a></li><li><a href="/book/bindings/">From Python, Node.js and Rust</a></li></ol></aside>
 <article><h1 id="using-it-inside-lean">Using it inside Lean</h1>
 <p>With <code>import Elpi</code>, a Lean file can hold ELPI programs, run them, and let them read and build Lean terms.</p>
 <h2 id="programs-and-queries">Programs and queries</h2>
@@ -68,11 +68,11 @@ example : answer = 3 := rfl</code></pre>
 <h2 id="deriving">Deriving</h2>
 <p><code>deriving Elpi</code> generates the conversions that move your Lean data types in and out of ELPI, including the type declarations. This is how the library call <code>solveAs</code> can return a Lean structure instead of a raw term.</p>
 <h2 id="as-a-plain-library">As a plain library</h2>
-<p>When you do not need <code>MetaM</code>, the engine is a pure Lean library: <code>Program.load</code> compiles a source string, and <code>solve</code> yields a lazy stream of solutions. The rule DSL (<code>elpi_rules</code>) lets you write predicates as Lean declarations and get typed Lean queries back.</p></article><nav class="pager"><a href="/lean-elpi/book/standalone/">← Using it standalone</a><a href="/lean-elpi/book/interop/">Sharing types between Lean and λProlog →</a></nav>
+<p>When you do not need <code>MetaM</code>, the engine is a pure Lean library: <code>Program.load</code> compiles a source string, and <code>solve</code> yields a lazy stream of solutions. The rule DSL (<code>elpi_rules</code>) lets you write predicates as Lean declarations and get typed Lean queries back.</p></article><nav class="pager"><a href="/book/standalone/">← Using it standalone</a><a href="/book/interop/">Sharing types between Lean and λProlog →</a></nav>
 </main>
 <footer><div class="wrap">
-<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/lean-elpi/credits/">credits</a>.</p>
-<p><a href="/lean-elpi/impressum/">Impressum</a> · <a href="/lean-elpi/datenschutz/">Datenschutz</a> · <a href="/lean-elpi/agb/">AGB</a></p>
+<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/credits/">credits</a>.</p>
+<p><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a> · <a href="/agb/">AGB</a></p>
 </div></footer>
 </body>
 </html>

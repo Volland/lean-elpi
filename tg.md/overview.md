@@ -75,3 +75,5 @@ Once code exists, `tg cypher --code annotated` adds the `implements` and `verifi
 The public site (home page, a short book on λProlog and LeanElpi, a blog, and the German legal pages) is generated from Markdown in `site/content/` by `site/build.py` into `docs/`, which GitHub Pages serves.
 
 Edit the Markdown, run `python3 site/build.py`, and commit both `site/` and `docs/`. The book's examples were run with the `lean-elpi` binary before they were written down.
+
+The site lives at the root of `lean-elpi.lean4knowledge.com`, so internal links carry no path prefix (`BASE` is empty) and the build writes `docs/CNAME`. A `/lean-elpi` prefix, right for `volland.github.io/lean-elpi`, breaks every stylesheet and link on the custom domain.

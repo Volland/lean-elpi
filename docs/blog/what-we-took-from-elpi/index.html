@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What we took from ELPI&#x27;s runtime to close the gap · LeanElpi</title>
 <meta name="description" content="A second round of profiling found the rest of LeanElpi&#x27;s gap with ELPI in allocation, not in algorithms. Doing at load time what ELPI does at load time, and fusing two term traversals into one, took the geometric-mean slowdown from 2.4 to 1.9 times and the worst case from 10.5 to 4.6.">
-<link rel="stylesheet" href="/lean-elpi/assets/style.css">
+<link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
-<a class="brand" href="/lean-elpi/">Lean<span>Elpi</span></a>
-<nav><a href="/lean-elpi/">Home</a><a href="/lean-elpi/book/">Book</a><a href="/lean-elpi/blog/" aria-current=page>Blog</a><a href="/lean-elpi/credits/">Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
+<a class="brand" href="/">Lean<span>Elpi</span></a>
+<nav><a href="/">Home</a><a href="/book/">Book</a><a href="/blog/" aria-current=page>Blog</a><a href="/credits/">Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
 </div></header>
 <main class="wrap prose">
 
 <article><p class=meta><time>2026-10-15</time> · Volodymyr Pavlyshyn</p><h1 id="what-we-took-from-elpi-s-runtime-to-close-the-gap">What we took from ELPI's runtime to close the gap</h1>
-<p><a href="/lean-elpi/blog/why-leanelpi-was-slow/">The previous article</a> took LeanElpi from 31 times slower than ELPI to about 3 times, by fixing three costs that had nothing to do with Lean. This one is about the rest. The profile had changed shape: no single function dominated any more, and the largest entry on every first-order program was memory management itself. That is a Lean question, and the answer came from reading ELPI's runtime.</p>
+<p><a href="/blog/why-leanelpi-was-slow/">The previous article</a> took LeanElpi from 31 times slower than ELPI to about 3 times, by fixing three costs that had nothing to do with Lean. This one is about the rest. The profile had changed shape: no single function dominated any more, and the largest entry on every first-order program was memory management itself. That is a Lean question, and the answer came from reading ELPI's runtime.</p>
 <h2 id="result">Result</h2>
 <p>Median wall time of three runs, in seconds, on the same Apple M2 Max, with the same harness and programs as before. "0.3.1" is the rerun after the previous article; "now" is this change. Teyjus was not installed for this run.</p>
 <table><thead><tr><th>Program</th><th>ELPI 1.18</th><th>LeanElpi 0.3.1</th><th>LeanElpi now</th><th>Now / ELPI</th><th>Speed-up</th></tr></thead><tbody><tr><td>lambda3</td><td>0.28</td><td>2.84</td><td>1.29</td><td>4.6×</td><td>2.2×</td></tr><tr><td>mu</td><td>1.28</td><td>6.07</td><td>5.45</td><td>4.3×</td><td>1.11×</td></tr><tr><td>crypt</td><td>2.21</td><td>10.48</td><td>9.29</td><td>4.2×</td><td>1.13×</td></tr><tr><td>fast_mu</td><td>0.88</td><td>4.04</td><td>3.25</td><td>3.7×</td><td>1.24×</td></tr><tr><td>cbn</td><td>0.24</td><td>0.78</td><td>0.73</td><td>3.0×</td><td>1.08×</td></tr><tr><td>queens</td><td>0.90</td><td>3.26</td><td>2.63</td><td>2.9×</td><td>1.24×</td></tr><tr><td>nrev 400 (ours)</td><td>0.16</td><td>0.40</td><td>0.30</td><td>1.9×</td><td>1.31×</td></tr><tr><td>fib 23 (ours)</td><td>0.13</td><td>0.23</td><td>0.18</td><td>1.4×</td><td>1.34×</td></tr><tr><td>cbv</td><td>1.66</td><td>1.97</td><td>1.93</td><td>1.2×</td><td>1.02×</td></tr><tr><td>church numerals (ours)</td><td>0.08</td><td>0.11</td><td>0.09</td><td>1.1×</td><td>1.20×</td></tr><tr><td>rev, rev14</td><td>0.17</td><td>0.21</td><td>0.18</td><td>1.1×</td><td>1.18×</td></tr><tr><td>ackermann</td><td>0.08</td><td>0.03</td><td>0.04</td><td>0.5×</td><td>–</td></tr></tbody></table>
@@ -43,8 +43,8 @@
 <p>The requirements are in the OpenSpec change <code>optimize-clause-selection</code>, and the profile analysis and the comparison with ELPI's source are in its design document.</p></article>
 </main>
 <footer><div class="wrap">
-<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/lean-elpi/credits/">credits</a>.</p>
-<p><a href="/lean-elpi/impressum/">Impressum</a> · <a href="/lean-elpi/datenschutz/">Datenschutz</a> · <a href="/lean-elpi/agb/">AGB</a></p>
+<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/credits/">credits</a>.</p>
+<p><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a> · <a href="/agb/">AGB</a></p>
 </div></footer>
 </body>
 </html>

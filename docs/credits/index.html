@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Credits and versions · LeanElpi</title>
 <meta name="description" content="LeanElpi: λProlog (ELPI) implemented natively in Lean 4.">
-<link rel="stylesheet" href="/lean-elpi/assets/style.css">
+<link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
-<a class="brand" href="/lean-elpi/">Lean<span>Elpi</span></a>
-<nav><a href="/lean-elpi/">Home</a><a href="/lean-elpi/book/">Book</a><a href="/lean-elpi/blog/">Blog</a><a href="/lean-elpi/credits/" aria-current=page>Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
+<a class="brand" href="/">Lean<span>Elpi</span></a>
+<nav><a href="/">Home</a><a href="/book/">Book</a><a href="/blog/">Blog</a><a href="/credits/" aria-current=page>Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
 </div></header>
 <main class="wrap prose">
 
@@ -20,7 +20,7 @@
 <p>To cite ELPI, use its system description: C. Dunchev, F. Guidi, C. Sacerdoti Coen and E. Tassi, <em>ELPI: fast, Embeddable, λProlog Interpreter</em>, LPAR-20, 2015 (<a href="https://hal.inria.fr/hal-01176856/">HAL</a>).</p>
 <h2 id="what-leanelpi-owes-to-elpi">What LeanElpi owes to ELPI</h2>
 <p>LeanElpi was first described as a clean-room implementation. That was not accurate, and we no longer use the term. LeanElpi is a native Lean program, but it learned from ELPI at every level:</p>
-<ul><li><strong>The language.</strong> Its syntax, type checker, modes, spilling, namespaces, constraints and CHR follow ELPI 1.18, and the answers of the real ELPI 1.18.2 decide what every program means.</li><li><strong>The runtime.</strong> Compiled clauses, candidate lists prepared at load time and hypotheses indexed like clauses follow ELPI's runtime, as <a href="/lean-elpi/blog/what-we-took-from-elpi/">what we took from ELPI's runtime</a> explains.</li><li><strong>The tests.</strong> The upstream suite runs ELPI's own test programs and performance programs, copied under <code>tests/upstream/sources/</code> with ELPI's LGPL-2.1 license.</li><li><strong>The new features.</strong> Spilling in clause heads, <code>:autospill</code>, the float functions and <code>reset_new_int</code> come from ELPI 3.9 and 4.0. See <a href="/lean-elpi/blog/catching-up-with-elpi-4/">catching up with ELPI 4</a>.</li></ul>
+<ul><li><strong>The language.</strong> Its syntax, type checker, modes, spilling, namespaces, constraints and CHR follow ELPI 1.18, and the answers of the real ELPI 1.18.2 decide what every program means.</li><li><strong>The runtime.</strong> Compiled clauses, candidate lists prepared at load time and hypotheses indexed like clauses follow ELPI's runtime, as <a href="/blog/what-we-took-from-elpi/">what we took from ELPI's runtime</a> explains.</li><li><strong>The tests.</strong> The upstream suite runs ELPI's own test programs and performance programs, copied under <code>tests/upstream/sources/</code> with ELPI's LGPL-2.1 license.</li><li><strong>The new features.</strong> Spilling in clause heads, <code>:autospill</code>, the float functions and <code>reset_new_int</code> come from ELPI 3.9 and 4.0. See <a href="/blog/catching-up-with-elpi-4/">catching up with ELPI 4</a>.</li></ul>
 <p>λProlog itself is due to Dale Miller and Gopalan Nadathur, and <a href="https://github.com/teyjus/teyjus">Teyjus</a> is the other implementation we compare with.</p>
 <h2 id="licenses">Licenses</h2>
 <p>LeanElpi is released under Apache-2.0. Upstream ELPI is LGPL-2.1. The copies of upstream test programs keep upstream's license (<code>tests/upstream/LICENSE-ELPI</code>).</p>
@@ -30,8 +30,8 @@
 <p>Each benchmark result in <code>tests/bench/results/</code> records the LeanElpi version, commit, Lean toolchain, OCaml and ELPI versions it was measured with.</p></article>
 </main>
 <footer><div class="wrap">
-<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/lean-elpi/credits/">credits</a>.</p>
-<p><a href="/lean-elpi/impressum/">Impressum</a> · <a href="/lean-elpi/datenschutz/">Datenschutz</a> · <a href="/lean-elpi/agb/">AGB</a></p>
+<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/credits/">credits</a>.</p>
+<p><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a> · <a href="/agb/">AGB</a></p>
 </div></footer>
 </body>
 </html>

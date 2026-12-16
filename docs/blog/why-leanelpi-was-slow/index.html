@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Why LeanElpi was 30 times slower than ELPI, and what fixed it · LeanElpi</title>
 <meta name="description" content="Profiling the LeanElpi engine found three specific costs, not a Lean limit. Fixing them took the geometric-mean slowdown against ELPI from 31 times to 3, and memory from gigabytes to about 100 MB.">
-<link rel="stylesheet" href="/lean-elpi/assets/style.css">
+<link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
-<a class="brand" href="/lean-elpi/">Lean<span>Elpi</span></a>
-<nav><a href="/lean-elpi/">Home</a><a href="/lean-elpi/book/">Book</a><a href="/lean-elpi/blog/" aria-current=page>Blog</a><a href="/lean-elpi/credits/">Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
+<a class="brand" href="/">Lean<span>Elpi</span></a>
+<nav><a href="/">Home</a><a href="/book/">Book</a><a href="/blog/" aria-current=page>Blog</a><a href="/credits/">Credits</a><a href="https://github.com/Volland/lean-elpi">GitHub</a></nav>
 </div></header>
 <main class="wrap prose">
 
 <article><p class=meta><time>2026-10-15</time> · Volodymyr Pavlyshyn</p><h1 id="why-leanelpi-was-30-times-slower-than-elpi-and-what-fixed-it">Why LeanElpi was 30 times slower than ELPI, and what fixed it</h1>
-<p><a href="/lean-elpi/blog/compatibility-and-performance/">The first benchmark</a> put LeanElpi 0.3.0 at 4 to 142 times slower than ELPI, with memory use in gigabytes. We assumed that was the price of a persistent data structure in Lean, as the design paper had warned, and that the fix would be a large redesign. Profiling said otherwise. Three specific costs explained almost all of it, and each had a small fix. This article walks through them, because two are general lessons about unification and one is a general lesson about Lean.</p>
+<p><a href="/blog/compatibility-and-performance/">The first benchmark</a> put LeanElpi 0.3.0 at 4 to 142 times slower than ELPI, with memory use in gigabytes. We assumed that was the price of a persistent data structure in Lean, as the design paper had warned, and that the fix would be a large redesign. Profiling said otherwise. Three specific costs explained almost all of it, and each had a small fix. This article walks through them, because two are general lessons about unification and one is a general lesson about Lean.</p>
 <p>The numbers below are for release 0.3.1, which contains the fixes. The conformance results did not change: 38 of 40 corpus programs and 43 of 114 upstream tests, the same programs as before.</p>
 <h2 id="result">Result</h2>
 <p>Median wall time of three runs, in seconds, on the same Apple M2 Max, with the same harness and programs as the first article. "Before" is release 0.3.0.</p>
@@ -50,7 +50,7 @@
 <p>We also removed two patterns we suspected, without being able to say how much each mattered, because the changes went in together: moving the store out of the machine record with a <code>let</code> (which did not help on its own), and running the attempt loop in monadic code, where continuations can capture the store. The store is now a separate parameter of the step functions, not a field of the machine; the loops that thread it are plain recursion in pure code; failed attempts hand the store back.</p>
 <p>The tools were the compiler's intermediate representation (<code>set_option trace.compiler.ir.result true</code>, where an <code>inc</code> before a call is the second reference) and <code>dbgTraceIfShared</code>, which prints whenever an object is shared at that point. A regression test now appends two lists of about 80,000 elements (a 160,000-element result), runs a chain of 300 nested hypotheses and backtracks over 2,000 alternatives with 100,000 variables alive, each with a generous time bound. The first would have failed on 0.3.0 by running out of memory.</p>
 <h2 id="what-this-does-not-change">What this does not change</h2>
-<p>Compatibility. The corpus and the upstream suite give the same results as before, because the engine accepts the same programs; eleven of the twenty-one performance programs are still rejected by the parser, the type checker or a missing builtin before they run, and the article on <a href="/lean-elpi/blog/compatibility-and-performance/">compatibility</a> lists the reasons.</p>
+<p>Compatibility. The corpus and the upstream suite give the same results as before, because the engine accepts the same programs; eleven of the twenty-one performance programs are still rejected by the parser, the type checker or a missing builtin before they run, and the article on <a href="/blog/compatibility-and-performance/">compatibility</a> lists the reasons.</p>
 <p>And the numbers are still a single machine and three runs. The ratios are more stable than the seconds.</p>
 <h2 id="what-is-left">What is left</h2>
 <p>Most of the remaining time is allocation: a clause body is rebuilt as a term on every call, and Lean's reference counting frees it again. The next steps, in the order we would take them, are compiling clause heads and bodies once instead of interpreting them, a "closed term" flag so substitution and the scope scan can skip ground subterms, compressing chains of pruned variables, and compacting the store in long deterministic runs, where the arrays still grow with every variable created. The design notes for the store were updated (<code>tg.md/decisions.md</code>, the engine paper), and the change is an OpenSpec change, <code>optimize-engine-store</code>, with the regression tests tied to its scenarios.</p>
@@ -62,8 +62,8 @@ lake test                                              # includes tests/Core/Sca
 <p>The raw results are in <code>tests/bench/results/</code>: <code>2026-10-15.json</code> for 0.3.0 and <code>2026-10-15-optimized.json</code> and <code>2026-10-15-rerun.json</code> for 0.3.1. Issues and faster ideas are welcome on <a href="https://github.com/Volland/lean-elpi/issues">GitHub</a>.</p></article>
 </main>
 <footer><div class="wrap">
-<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/lean-elpi/credits/">credits</a>.</p>
-<p><a href="/lean-elpi/impressum/">Impressum</a> · <a href="/lean-elpi/datenschutz/">Datenschutz</a> · <a href="/lean-elpi/agb/">AGB</a></p>
+<p>LeanElpi is open source under the <a href="https://github.com/Volland/lean-elpi/blob/main/LICENSE">Apache-2.0 license</a>. It is a Lean port inspired by <a href="https://github.com/LPCIC/elpi">ELPI</a> by Claudio Sacerdoti Coen and Enrico Tassi: <a href="/credits/">credits</a>.</p>
+<p><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a> · <a href="/agb/">AGB</a></p>
 </div></footer>
 </body>
 </html>
