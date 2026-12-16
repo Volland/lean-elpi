@@ -22,7 +22,7 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://volland.github.io/lean-elpi/"
+Homepage = "https://lean-elpi.lean4knowledge.com/"
 Source = "https://github.com/Volland/lean-elpi"
 
 [tool.setuptools]

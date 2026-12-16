@@ -1,6 +1,6 @@
 # leanelpi (Rust)
 
-Rust bindings for [LeanElpi](https://volland.github.io/lean-elpi/), the ELPI dialect of
+Rust bindings for [LeanElpi](https://lean-elpi.lean4knowledge.com/), the ELPI dialect of
 λProlog implemented in Lean 4. Load a program once, add clauses, and query it many times.
 
 ```rust
@@ -56,4 +56,4 @@ The build script adds an rpath, so `cargo run` and `cargo test` find the library
 binary, put `libleanelpi` beside it and link with `-C link-arg=-Wl,-rpath,$ORIGIN` (Linux) or
 `@executable_path` (macOS).
 
-Full guide: <https://volland.github.io/lean-elpi/book/bindings/>.
+Full guide: <https://lean-elpi.lean4knowledge.com/book/bindings/>.

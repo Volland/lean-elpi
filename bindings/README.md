@@ -2,7 +2,7 @@
 
 Python, Node.js and Rust bindings over one C library, `libleanelpi`, built from
 `Elpi/Ffi.lean` and `ffi/leanelpi.c`. The user guide is the book chapter
-[From Python, Node.js and Rust](https://volland.github.io/lean-elpi/book/bindings/)
+[From Python, Node.js and Rust](https://lean-elpi.lean4knowledge.com/book/bindings/)
 (`site/content/book/bindings.md`); how to release them is in [`PUBLISHING.md`](../PUBLISHING.md).
 
 ```bash

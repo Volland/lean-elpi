@@ -64,4 +64,4 @@ world.solve_host('believable "Anya" "Marko"', {"same_person": lambda n: [Const("
   again, and several threads may run `solve_host` at once. `ElpiError.out_of_fuel` tells a
   spent `fuel=` budget from other errors.
 
-See the [guide](https://volland.github.io/lean-elpi/book/bindings/).
+See the [guide](https://lean-elpi.lean4knowledge.com/book/bindings/).

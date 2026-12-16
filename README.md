@@ -11,7 +11,7 @@ Claudio Sacerdoti Coen and Enrico Tassi, and learned from its design, runtime an
 standalone `lean-elpi` binary, and adds an opt-in LF layer with kernel-checked proof
 terms.
 
-**Status:** version 0.4.4: the engine, constraints, Lean integration, the LF layer, the Lean/ELPI type bridge, the host API and the Python, Node.js and Rust bindings are implemented. Documentation site and book: https://volland.github.io/lean-elpi/ (sources in `site/`, built into `docs/` with `python3 site/build.py`).
+**Status:** version 0.4.4: the engine, constraints, Lean integration, the LF layer, the Lean/ELPI type bridge, the host API and the Python, Node.js and Rust bindings are implemented. Documentation site and book: https://lean-elpi.lean4knowledge.com/ (sources in `site/`, built into `docs/` with `python3 site/build.py`).
 
 ## Use it in your project
 
@@ -66,7 +66,7 @@ from leanelpi import Program
 Program("pred n o:int.\nn 1.\nn 2.").solve("n X")   # two solutions: X = 1, X = 2
 ```
 
-macOS and Linux, no Lean installation needed. Guide: [From Python, Node.js and Rust](https://volland.github.io/lean-elpi/book/bindings/); release steps: [PUBLISHING.md](PUBLISHING.md).
+macOS and Linux, no Lean installation needed. Guide: [From Python, Node.js and Rust](https://lean-elpi.lean4knowledge.com/book/bindings/); release steps: [PUBLISHING.md](PUBLISHING.md).
 
 ## What it does
 
@@ -78,7 +78,7 @@ macOS and Linux, no Lean installation needed. Guide: [From Python, Node.js and R
 
 ## Performance and compatibility
 
-Measured on 12 December 2026 against ELPI 1.18.2 (OCaml 4.14.2) on ELPI's own performance programs (`tests/bench`, results in `tests/bench/results/2026-12-12-upstream-extensions.json`): all 24 run. LeanElpi is about 2.3 times slower by geometric mean over the 20 programs where ELPI takes more than 0.1 s, 5.9 times at worst (`set_ho`), and faster than ELPI on `cbv` (4 times), on start-up and on the smallest programs. That is the same as on 0.3.3 in October (2.4 and 6.2); 0.3.0 was 31 times slower. It passes 53 of the 114 upstream ELPI tests that apply and 40 of 42 corpus programs. Memory is 50 to 200 MB, except `map` on lists (1.4 GB: nothing reclaims variables in a long run). Details, the known failures and how to reproduce: the blog posts [compatibility and performance](https://volland.github.io/lean-elpi/blog/compatibility-and-performance/) [why it was slow](https://volland.github.io/lean-elpi/blog/why-leanelpi-was-slow/) and [every performance program runs](https://volland.github.io/lean-elpi/blog/every-performance-program-runs/) and [what we took from ELPI's runtime](https://volland.github.io/lean-elpi/blog/what-we-took-from-elpi/) and [catching up with ELPI 4](https://volland.github.io/lean-elpi/blog/catching-up-with-elpi-4/).
+Measured on 12 December 2026 against ELPI 1.18.2 (OCaml 4.14.2) on ELPI's own performance programs (`tests/bench`, results in `tests/bench/results/2026-12-12-upstream-extensions.json`): all 24 run. LeanElpi is about 2.3 times slower by geometric mean over the 20 programs where ELPI takes more than 0.1 s, 5.9 times at worst (`set_ho`), and faster than ELPI on `cbv` (4 times), on start-up and on the smallest programs. That is the same as on 0.3.3 in October (2.4 and 6.2); 0.3.0 was 31 times slower. It passes 53 of the 114 upstream ELPI tests that apply and 40 of 42 corpus programs. Memory is 50 to 200 MB, except `map` on lists (1.4 GB: nothing reclaims variables in a long run). Details, the known failures and how to reproduce: the blog posts [compatibility and performance](https://lean-elpi.lean4knowledge.com/blog/compatibility-and-performance/) [why it was slow](https://lean-elpi.lean4knowledge.com/blog/why-leanelpi-was-slow/) and [every performance program runs](https://lean-elpi.lean4knowledge.com/blog/every-performance-program-runs/) and [what we took from ELPI's runtime](https://lean-elpi.lean4knowledge.com/blog/what-we-took-from-elpi/) and [catching up with ELPI 4](https://lean-elpi.lean4knowledge.com/blog/catching-up-with-elpi-4/).
 
 See [CHANGELOG.md](CHANGELOG.md) for releases and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
 

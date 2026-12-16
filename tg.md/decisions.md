@@ -101,7 +101,7 @@ The language arrives in three milestones: M1 core λProlog, M2 constraints and C
 
 LeanElpi is a Lean port inspired by the OCaml ELPI of Claudio Sacerdoti Coen and Enrico Tassi, not a clean-room implementation, and it credits them wherever it describes itself.
 
-**Context.** The first releases were described as clean-room, written only from papers, documentation and runs of the oracle. In practice the work learned from upstream's runtime, its documentation and its own test programs: the clause compilation, the prepared candidate lists and hypothesis indexing follow `runtime.ml` ([the blog post](https://volland.github.io/lean-elpi/blog/what-we-took-from-elpi/)), and the upstream suite runs ELPI's tests. Calling that clean-room was not accurate. Upstream ELPI is LGPL-2.1, LeanElpi is Apache-2.0.
+**Context.** The first releases were described as clean-room, written only from papers, documentation and runs of the oracle. In practice the work learned from upstream's runtime, its documentation and its own test programs: the clause compilation, the prepared candidate lists and hypothesis indexing follow `runtime.ml` ([the blog post](https://lean-elpi.lean4knowledge.com/blog/what-we-took-from-elpi/)), and the upstream suite runs ELPI's tests. Calling that clean-room was not accurate. Upstream ELPI is LGPL-2.1, LeanElpi is Apache-2.0.
 
 **Decision.** Describe LeanElpi as a Lean port inspired by the OCaml ELPI. Credit ELPI's authors and contributors (`AUTHORS.md` upstream) in the README, on the site and in the documentation. Keep the copies of upstream test programs under `tests/upstream/sources/` with upstream's license (`LICENSE-ELPI`). The engine stays a native Lean program and the 1.18 binary stays the test oracle.
 
