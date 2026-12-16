@@ -7,7 +7,7 @@ package «lean-elpi» where
   version := v!"0.4.6"
   description := "λProlog inside Lean 4: write tactics, commands and proof search as logic programs, share types with Lean both ways, and get kernel-checked proofs."
   keywords := #["lambda-prolog", "elpi", "logic-programming", "metaprogramming", "tactics"]
-  homepage := "https://volland.github.io/lean-elpi/"
+  homepage := "https://lean-elpi.lean4knowledge.com/"
   license := "Apache-2.0"
   licenseFiles := #["LICENSE"]
   readmeFile := "README.md"
